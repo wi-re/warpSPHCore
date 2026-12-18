@@ -7,6 +7,7 @@ Examples (run on the CPU architecture that will execute the wheel):
   python scripts/packaging/build_native_wheel.py --backend cuda --gpu-arch 90 --cpu-arch native
 """
 import argparse
+import importlib.metadata
 import os
 from pathlib import Path
 import re
@@ -15,6 +16,19 @@ import subprocess
 import sys
 import tempfile
 import zipfile
+
+
+def pin_torch_requirement(data: bytes) -> bytes:
+    # Pip resolves the distribution version. build.json separately records the
+    # runtime version for exact compatibility checks when loading the binary.
+    distribution_version = importlib.metadata.version('torch')
+    headers, separator, body = data.decode().partition('\n\n')
+    headers, replaced = re.subn(r'^Requires-Dist: torch(?:[ \<>=!~;(].*)?$',
+                                'Requires-Dist: torch==' + distribution_version, headers,
+                                flags=re.MULTILINE)
+    if replaced != 1:
+        raise ValueError('Expected exactly one Torch requirement in wheel metadata')
+    return (headers + separator + body).encode()
 
 
 def main():
@@ -69,6 +83,8 @@ def main():
         with zipfile.ZipFile(source) as archive:
             manifest = __import__('json').loads(archive.read('warpSPHCore/native/_lib/build.json'))
             assert manifest['torch_version'] == torch.__version__
+            metadata_entry, = (name for name in archive.namelist() if name.endswith('/METADATA'))
+            metadata = pin_torch_requirement(archive.read(metadata_entry))
             runtime = manifest['runtime'] or ''
             tag = '1' + args.backend + re.sub('[^a-zA-Z0-9]', '', runtime)
             parts = source.name.removesuffix('.whl').split('-')
@@ -78,14 +94,8 @@ def main():
                 for item in archive.infolist():
                     if item.filename.endswith('/RECORD'):
                         continue
-                    data = archive.read(item.filename)
-                    if item.filename.endswith('/METADATA'):
-                        headers, separator, body = data.decode().partition('\n\n')
-                        headers = re.sub(r'^Requires-Dist: torch(?:[ \<>=!~;(].*)?$',
-                                         'Requires-Dist: torch==' + torch.__version__, headers,
-                                         flags=re.MULTILINE)
-                        data = (headers + separator + body).encode()
-                    elif item.filename.endswith('/WHEEL'):
+                    data = metadata if item.filename == metadata_entry else archive.read(item.filename)
+                    if item.filename.endswith('/WHEEL'):
                         data = data.rstrip(b'\n') + f'\nBuild: {tag}\n\n'.encode()
                     wheel.writestr(item.filename, data)
         print(f'Native {args.backend} wheel: {destination}')

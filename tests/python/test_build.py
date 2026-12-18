@@ -1,7 +1,9 @@
 """Selection and provenance checks that do not compile code or need a GPU."""
+import importlib.metadata
 import json
 from pathlib import Path
 import platform
+import runpy
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +11,18 @@ import torch
 from warpSPHCore.native import _loader
 from warpSPHCore.native._sources import source_digest
 import warpSPHCore as sph
+
+
+def test_native_wheel_pins_torch_distribution_version(monkeypatch):
+    script = Path(__file__).resolve().parents[2] / 'scripts/packaging/build_native_wheel.py'
+    pin_torch_requirement = runpy.run_path(str(script))['pin_torch_requirement']
+    monkeypatch.setattr(importlib.metadata, 'version', {'torch': '2.13.0'}.__getitem__)
+    monkeypatch.setattr(torch, '__version__', '2.13.0+cu130')
+    wheel_metadata = b'Requires-Dist: torch>=2.10\nRequires-Dist: numpy\n\nRequires-Dist: torch>=2.10\n'
+    assert pin_torch_requirement(wheel_metadata) == wheel_metadata.replace(
+        b'torch>=2.10', b'torch==2.13.0', 1)
+    with pytest.raises(ValueError, match='exactly one Torch requirement'):
+        pin_torch_requirement(b'Requires-Dist: numpy\n\nRequires-Dist: torch>=2.10\n')
 
 
 def fake_torch(gpu=False, capability=(9, 0)):
