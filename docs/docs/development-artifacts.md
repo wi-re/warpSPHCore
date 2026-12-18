@@ -183,8 +183,12 @@ python scripts/diagnostics/qualify_mfm.py --suite wave --n 32 --device cpu \
 
 python scripts/diagnostics/qualify_reconstruction.py --help
 python scripts/diagnostics/qualify_mfm_geometry.py --help
-python scripts/benchmarks/plot_work_scaling.py --help
 ```
+
+`scripts/benchmarks/plot_work_scaling.py` regenerates the October 2026 scaling
+figures from archived samples. For a replay, choose fresh paths for both
+`--output-dir` and `--manifest`. The transferred neighbor plots also use its
+shared rendering helpers and record the helper's source hash.
 
 Development plotting/frontend tools with default result paths now use the
 external core directory. Explicit CLI output arguments remain caller-owned.
@@ -194,6 +198,14 @@ rerunning them. Source hashes, configurations and numerical assumptions remain
 in the original records. Exact historical numbers require compatible sources
 and dependencies; regeneration on a newer revision creates new evidence.
 Source-hash guards are retained rather than silently relabeling old results.
+
+The recorded linalg survey and upstream Warp CG census remain available at
+Core `656b114` in `scripts/diagnostics/audit_linalg_contracts.py` and
+`scripts/diagnostics/audit_warp_cg.py`. Use a disposable checkout of that
+revision for the historical commands, including the upstream zero-budget and
+negative-identity observations. Current solver and upstream comparison
+contracts, including independent residual checks, are exercised by
+`tests/warp/linalg/`.
 
 The [field reconstruction guide](field-reconstruction-guide.md) is a curated
 documentation artifact. Its small figures and example dataset intentionally
