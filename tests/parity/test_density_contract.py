@@ -8,6 +8,7 @@ from warpSPHCore.type_config import get_torch_precision
 from warpSPHCore.coreOperations.native.wrapper import computeDensity
 from warpSPHCore.native.api import warpOperationJVP as native_jvp
 from _support.density_contract import case
+from _primal_reverse_parity import assert_parity, singular_radial_boundary
 from _primal_reverse_parity import compare_native_warp_reverse as compare
 
 
@@ -33,8 +34,8 @@ def test_all_kernel_values_and_reverse_products(device,kernel,dimension):
             referenceTangentState=sph.ParticleTangentState(t[1],t[3],t[4],None))
         # The reference explicit JVP carries positions/supports/mass, but no
         # bound tangent. Its periodic branch remains fixed under these inputs.
-        torch.testing.assert_close(native_jvp(qi,p,domain,**options),
-            sph.warpOperationJVP(qi,p,domain,**options),rtol=tolerance,atol=tolerance,equal_nan=True)
+        assert_parity(native_jvp(qi,p,domain,**options),
+            sph.warpOperationJVP(qi,p,domain,**options),rtol=tolerance,atol=tolerance)
 
 
 @pytest.mark.parametrize('support',list(sph.SupportScheme))
@@ -62,7 +63,8 @@ def test_origin_cutoff_and_support_ties(device,kernel,separation):
             replace(r,positions=b,supports=e,masses=m),replace(d,min=lo,max=hi),p,g,backend=backend)
     # Singular viscosity self values and adhesion cutoff adjoints are inherited
     # nonfinite reference behavior; compare locations, not a fabricated smooth limit.
-    compare(values,run,3e-3 if dtype==torch.float32 else 2e-8)
+    allow_nonfinite=singular_radial_boundary(kernel,separation)
+    compare(values,run,3e-3 if dtype==torch.float32 else 2e-8,allow_nonfinite=allow_nonfinite)
     from warpSPHCore.native._inputs import prepare_operator_inputs
     from warpSPHCore.native._build import build
     aa,bb,cc,ee,mm,ll,hh=values
@@ -73,8 +75,8 @@ def test_origin_cutoff_and_support_ties(device,kernel,separation):
         p.supportMode.value,p.operationMode.value,p.kernel.value,1,2,False)
     owned=torch.autograd.grad(run('native')(*values),values,seed)
     for slot,wanted in zip(slots,owned):
-        torch.testing.assert_close(raw[slot],wanted,rtol=3e-3 if dtype==torch.float32 else 2e-8,
-                                   atol=3e-3 if dtype==torch.float32 else 2e-8,equal_nan=True)
+        assert_parity(raw[slot],wanted,rtol=3e-3 if dtype==torch.float32 else 2e-8,
+                                   atol=3e-3 if dtype==torch.float32 else 2e-8,allow_nonfinite=allow_nonfinite)
     from warpSPHCore.coreOperations.wp_densityJVP import computeSPHDensityGeometryJVP
     fixed=tuple(z.detach() for z in values)
     a,b,c,e,m,lo,hi=fixed
@@ -85,8 +87,8 @@ def test_origin_cutoff_and_support_ties(device,kernel,separation):
                                           operationMode=p.operationMode)
     actual=native_jvp(qi,p,d,queryTangentState=qt,referenceTangentState=rt,
                        referenceParticles=rj,adjacency=g)
-    torch.testing.assert_close(actual,reference,rtol=3e-3 if dtype==torch.float32 else 2e-8,
-                               atol=3e-3 if dtype==torch.float32 else 2e-8,equal_nan=True)
+    assert_parity(actual,reference,rtol=3e-3 if dtype==torch.float32 else 2e-8,
+                               atol=3e-3 if dtype==torch.float32 else 2e-8,allow_nonfinite=allow_nonfinite)
 
 
 def test_reference_higher_transform_and_determinism_scope(device):

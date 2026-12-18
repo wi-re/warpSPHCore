@@ -8,6 +8,7 @@ from warpSPHCore.type_config import get_torch_precision
 from warpSPHCore.coreOperations.native.wrapper import sphOperation
 from warpSPHCore.native.api import warpOperationJVP as native_jvp
 from _support.gradient_contract import case
+from _primal_reverse_parity import assert_parity, singular_radial_boundary
 from _primal_reverse_parity import compare_native_warp_reverse as compare
 
 
@@ -32,8 +33,8 @@ def test_all_kernel_values_and_reverse_products(device,kernel,dimension,correcte
             queryValues=v[14].detach(),tangentQueryValues=t[14],tangentReferenceValues=t[10],
             queryTangentState=sph.ParticleTangentState(t[0],t[2],None,None),
             referenceTangentState=sph.ParticleTangentState(t[1],t[3],t[4],t[9]))
-        torch.testing.assert_close(native_jvp(qi,p,domain,**options),
-            sph.warpOperationJVP(qi,p,domain,**options),rtol=tolerance,atol=tolerance,equal_nan=True)
+        assert_parity(native_jvp(qi,p,domain,**options),
+            sph.warpOperationJVP(qi,p,domain,**options),rtol=tolerance,atol=tolerance)
 
 
 @pytest.mark.parametrize('support',list(sph.SupportScheme))
@@ -65,20 +66,21 @@ def test_boundary_products_and_registered_adjoint(device,kernel,separation):
     def run(backend):
         return lambda a,b,c,e,m,lo,hi:sphOperation(replace(q,positions=a,supports=c),p,replace(d,min=lo,max=hi),fi,fj,
             referenceParticles=replace(r,positions=b,supports=e,masses=m),adjacency=g,backend=backend)
-    compare(values,run,3e-3 if dtype==torch.float32 else 2e-7)
+    allow_nonfinite=singular_radial_boundary(kernel,separation)
+    compare(values,run,3e-3 if dtype==torch.float32 else 2e-7,allow_nonfinite=allow_nonfinite)
     a,b,c,e,m,lo,hi=values;qi=replace(q,positions=a,supports=c);rj=replace(r,positions=b,supports=e,masses=m)
     packed=prepare_operator_inputs(qi,rj,replace(d,min=lo,max=hi),p,g,fields=(fi,fj,mass))
     slots=(0,1,2,3,4,7,8);seed=a.new_tensor([[.2,.1],[-.6,.3]])
     raw=build().gradient_adjoint(packed,seed,sum(1<<s for s in slots),p.supportMode.value,p.operationMode.value,p.kernel.value,p.gradientMode.value,2,False)
     owned=torch.autograd.grad(run('native')(*values),values,seed)
     tolerance=3e-3 if dtype==torch.float32 else 2e-7
-    for slot,want in zip(slots,owned):torch.testing.assert_close(raw[slot],want,rtol=tolerance,atol=tolerance,equal_nan=True)
+    for slot,want in zip(slots,owned):assert_parity(raw[slot],want,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
     qt=sph.ParticleTangentState(a.detach().new_full(a.shape,.02),c.detach()*.03,None,None)
     rt=sph.ParticleTangentState(b.detach().new_full(b.shape,-.01),e.detach()*-.02,m.detach()*.04,None)
     qi=replace(qi,positions=a.detach(),supports=c.detach());rj=replace(rj,positions=b.detach(),supports=e.detach(),masses=m.detach())
     reference=computeSPHGradientGeometryJVP(qi,d,kernel,p.supportMode,g,qt,rj,rt,gradientMode=p.gradientMode,queryValues=fi,referenceValues=fj,operationMode=p.operationMode)
     actual=native_jvp(qi,p,d,queryTangentState=qt,referenceTangentState=rt,referenceParticles=rj,adjacency=g,queryValues=fi,referenceValues=fj)
-    torch.testing.assert_close(actual,reference,rtol=tolerance,atol=tolerance,equal_nan=True)
+    assert_parity(actual,reference,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
 
 
 @pytest.mark.parametrize('field_shape',[(5,),(2,5),(2,3,2)])
@@ -120,7 +122,7 @@ def test_corrected_explicit_jvp_products(device,kernel):
     expected=computeSPHGradientGeometryJVP(q,d,p.kernel,p.supportMode,g,gradientMode=p.gradientMode,operationMode=p.operationMode,**options)
     actual=native_jvp(q,p,d,adjacency=g,**options)
     tolerance=8e-4 if v[0].dtype==torch.float32 else 4e-8
-    torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance,equal_nan=True)
+    assert_parity(actual,expected,rtol=tolerance,atol=tolerance)
 
 
 @pytest.mark.parametrize('operation',[sph.WarpOperation.Interpolate,sph.WarpOperation.Gradient])

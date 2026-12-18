@@ -5,29 +5,47 @@ import warp as wp
 import warpSPHCore as sph
 from warpSPHCore.type_config import get_torch_precision
 from _support.laplacian_explicit_contract import case,boundary_case
+from _primal_reverse_parity import assert_parity, singular_radial_boundary
 
 
 @pytest.fixture(scope='module',autouse=True)
 def reference_runtime():wp.init()
 
 
-def compare(v,functions,tolerance,roundoff=None):
+def compare(v,functions,tolerance,roundoff=None,*,allow_nonfinite=False,nonfinite_reverse_slots=()):
     for weighted in (False,True):
         actual=functions('native')(*v);expected=functions('warp')(*v)
-        torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance,equal_nan=True)
+        assert_parity(actual,expected,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
         seed=torch.linspace(-.3,.7,actual.numel(),device=actual.device,dtype=actual.dtype).reshape_as(actual) if weighted else torch.ones_like(actual)
         slots=[i for i,x in enumerate(v) if isinstance(x,torch.Tensor) and x.requires_grad];inputs=[v[i] for i in slots]
         a=torch.autograd.grad(actual,inputs,seed,allow_unused=True);b=torch.autograd.grad(expected,inputs,seed,allow_unused=True)
         budgets={} if roundoff is None else roundoff(seed)
         for slot,x,y,z in zip(slots,a,b,inputs):
             x=torch.zeros_like(z) if x is None else x;y=torch.zeros_like(z) if y is None else y
+            allow_reverse_nonfinite=allow_nonfinite or slot in nonfinite_reverse_slots
             if slot not in budgets:
-                torch.testing.assert_close(x,y,rtol=tolerance,atol=tolerance,equal_nan=True,msg=lambda msg:f'laplacian product role {slot}: {msg}')
+                assert_parity(x,y,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_reverse_nonfinite,msg=lambda msg:f'laplacian product role {slot}: {msg}')
             else:
                 finite=torch.isfinite(x)&torch.isfinite(y)
-                torch.testing.assert_close(x[~finite],y[~finite],rtol=tolerance,atol=tolerance,equal_nan=True)
+                assert_parity(x[~finite],y[~finite],rtol=tolerance,atol=tolerance,allow_nonfinite=allow_reverse_nonfinite)
                 allowance=tolerance+tolerance*y.abs()+budgets[slot]
                 assert bool(((x-y).abs()[finite]<=allowance[finite]).all()),f'boundary derivative role {slot} exceeds expanded-path roundoff bound'
+
+
+
+def boundary_allows_nonfinite(kernel, mode, separation):
+    # The expanded reverse can overflow near the viscosity pole, in Naive's
+    # radial quotient, and in Default at the smallest distance. Naive's
+    # taped adhesion path can also be nonfinite just outside support.
+    if singular_radial_boundary(kernel, separation):
+        return True
+    if separation == "outside":
+        return kernel == sph.KernelFunctions.AdhesionKernel and mode == sph.LaplacianScheme.Naive
+    if separation == "ultratiny" and mode == sph.LaplacianScheme.Default:
+        return True
+    return separation in ("ultratiny", "clamped", "epsilon", "near") and (
+        kernel == sph.KernelFunctions.ViscosityKernel or mode == sph.LaplacianScheme.Naive
+    )
 
 
 CONFIGURATIONS=[(mode,correction) for mode in sph.LaplacianScheme for correction in ('plain','volume','crk','renorm','combined') if mode!=sph.LaplacianScheme.Naive or correction in ('plain','volume')]
@@ -52,7 +70,7 @@ def test_boundary_product_reverse_support_ties(device,mode,kernel,dimension,supp
     dtype=get_torch_precision();eps=1e-7 if dtype==torch.float32 else 1e-15
     delta={'self':0.,'ultratiny':eps*1e-9,'clamped':eps*.85,'epsilon':eps,'near':eps*10,'cutoff':.8,'outside':.81,'interior':.56}[separation]
     v,functions=boundary_case(device,dimension,dtype,kernel,support,delta,mode=mode)
-    compare(v,functions,2e-2 if dtype==torch.float32 else 2e-6)
+    compare(v,functions,2e-2 if dtype==torch.float32 else 2e-6,allow_nonfinite=boundary_allows_nonfinite(kernel,mode,separation))
 
 
 @pytest.mark.parametrize('mode,correction',CONFIGURATIONS)
@@ -109,26 +127,28 @@ def test_support_direction_and_weight_couplings(device,mode,support,direction):
 @pytest.mark.parametrize('packed',[False,True])
 @pytest.mark.parametrize('positive',[False,True])
 def test_field_only_reverse_retains_bounds_and_corrections(device,mode,scheme,corrected,packed,positive):
-    from _support.laplacian_contract import case as ordinary_case
-    from warpSPHCore.native.api import warpOperationJVP as native
+    dtype=get_torch_precision()
     shape=(2,3,2) if packed else (2,) if mode==sph.LaplacianScheme.Dot or positive else ()
-    q,r,d,p,g,v,states,_=ordinary_case(device,dtype=get_torch_precision(),mode=mode,positive=positive,field_shape=shape,scheme=scheme)
-    values=(*v,(v[14].detach().cos()*.03).requires_grad_(),(v[10].detach().cos()*.02).requires_grad_())
-    def functions(backend):
-        def run(*x):
-            qi,rj,domain=states(x[:10]);options=dict(referenceParticles=rj,adjacency=g,queryValues=x[14],referenceValues=x[10],tangentQueryValues=x[20],tangentReferenceValues=x[21])
-            if corrected:options.update(referenceVolumes=x[13],crkState=sph.CRKState(x[11],x[12],x[15],x[16]),gradHState=sph.GradHState(x[19],x[17]),renormalizationState=sph.RenormalizationState(x[18]))
-            return (native if backend=='native' else sph.warpOperationJVP)(qi,p,domain,**options)
-        return run
     if positive:
         # Warp's public field-only helper filters the supplied direction as a
         # fresh primal. That is not the derivative of the primal-mask branch.
         # Qualify the native extension against the ordinary Warp equation on
         # an independently frozen primal mask, including packed tails.
         from _support.positive_field_product_contract import case as positive_case
-        values,product,reference,_=positive_case(device,mode,dtype=get_torch_precision(),corrected=corrected,scheme=scheme,field_shape=shape)
+        values,product,reference,_=positive_case(device,mode,dtype=dtype,corrected=corrected,scheme=scheme,field_shape=shape)
         functions=lambda backend:product if backend=='native' else lambda *x:reference('warp',*x)
-    compare(values,functions,1e-2 if v[0].dtype==torch.float32 else 2e-7)
+    else:
+        from _support.laplacian_contract import case as ordinary_case
+        from warpSPHCore.native.api import warpOperationJVP as native
+        q,r,d,p,g,v,states,_=ordinary_case(device,dtype=dtype,mode=mode,field_shape=shape,scheme=scheme)
+        values=(*v,(v[14].detach().cos()*.03).requires_grad_(),(v[10].detach().cos()*.02).requires_grad_())
+        def functions(backend):
+            def run(*x):
+                qi,rj,domain=states(x[:10]);options=dict(referenceParticles=rj,adjacency=g,queryValues=x[14],referenceValues=x[10],tangentQueryValues=x[20],tangentReferenceValues=x[21])
+                if corrected:options.update(referenceVolumes=x[13],crkState=sph.CRKState(x[11],x[12],x[15],x[16]),gradHState=sph.GradHState(x[19],x[17]),renormalizationState=sph.RenormalizationState(x[18]))
+                return (native if backend=='native' else sph.warpOperationJVP)(qi,p,domain,**options)
+            return run
+    compare(values,functions,1e-2 if dtype==torch.float32 else 2e-7)
 
 
 @pytest.mark.parametrize('mode',list(sph.LaplacianScheme))
@@ -187,7 +207,12 @@ def test_corrected_estimator_boundary_reverse(device,mode,kernel,dimension,suppo
     dtype=get_torch_precision();eps=1e-7 if dtype==torch.float32 else 1e-15
     delta={'self':0.,'ultratiny':eps*1e-9,'clamped':eps*.85,'epsilon':eps,'near':eps*10,'cutoff':.8,'outside':.81,'interior':.56}[separation]
     v,functions=boundary_case(device,dimension,dtype,kernel,support,delta,True,mode=mode)
-    compare(v,functions,2e-2 if dtype==torch.float32 else 2e-6,lambda seed:boundary_roundoff_budgets(v,kernel,support,seed,mode))
+    # At this radius the corrected Gaussian product stays finite, but
+    # its FP32 position adjoints can overflow in the taped reference.
+    gaussian_ultratiny=dtype==torch.float32 and kernel==sph.KernelFunctions.Gaussian and separation=="ultratiny"
+    compare(v,functions,2e-2 if dtype==torch.float32 else 2e-6,lambda seed:boundary_roundoff_budgets(v,kernel,support,seed,mode),
+        allow_nonfinite=not gaussian_ultratiny and boundary_allows_nonfinite(kernel,mode,separation),
+        nonfinite_reverse_slots=(0,1) if gaussian_ultratiny else ())
 
 
 @pytest.mark.parametrize('mode',[sph.LaplacianScheme.Brookshaw,sph.LaplacianScheme.Dot,sph.LaplacianScheme.Default])

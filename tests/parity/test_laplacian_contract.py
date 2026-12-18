@@ -7,18 +7,19 @@ import warpSPHCore as sph
 from warpSPHCore.native.api import warpOperationJVP as native_jvp
 from warpSPHCore.type_config import get_torch_precision
 from warpSPHCore.coreOperations.native.wrapper import sphOperation
+from _primal_reverse_parity import assert_parity, singular_radial_boundary
 from _support.laplacian_contract import case
 
 
-def compare(values,functions,tolerance):
+def compare(values,functions,tolerance,*,allow_nonfinite=False):
     actual=functions('native')(*values);expected=functions('warp')(*values)
     seed=torch.linspace(.2,.7,actual.numel(),device=actual.device,dtype=actual.dtype).reshape_as(actual)
-    torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance,equal_nan=True)
+    assert_parity(actual,expected,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
     got=torch.autograd.grad(actual,values,seed,allow_unused=True)
     want=torch.autograd.grad(expected,values,seed,allow_unused=True)
     for a,b,value in zip(got,want,values):
-        torch.testing.assert_close(torch.zeros_like(value) if a is None else a,
-            torch.zeros_like(value) if b is None else b,rtol=tolerance,atol=tolerance,equal_nan=True)
+        assert_parity(torch.zeros_like(value) if a is None else a,
+            torch.zeros_like(value) if b is None else b,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
 
 
 @pytest.fixture(scope='module',autouse=True)
@@ -100,7 +101,7 @@ def test_corrected_explicit_jvp_products(device,kernel,mode):
         gradientMode=p.gradientMode,operationMode=p.operationMode,**options)
     actual=native_jvp(q,p,d,adjacency=g,**options)
     tolerance=1e-3 if v[0].dtype==torch.float32 else 5e-8
-    torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance,equal_nan=True)
+    assert_parity(actual,expected,rtol=tolerance,atol=tolerance)
 
 
 @pytest.mark.parametrize('kernel',list(sph.KernelFunctions))
@@ -122,18 +123,22 @@ def test_boundary_reverse_products(device,kernel,separation,dimension,mode):
     def run(backend):
         return lambda a,b,c,e,m,lo,hi:sphOperation(replace(q,positions=a,supports=c),p,replace(d,min=lo,max=hi),fi,fj,
             referenceParticles=replace(r,positions=b,supports=e,masses=m),adjacency=g,backend=backend)
-    compare(values,run,3e-3 if dtype==torch.float32 else 2e-7)
+    allow_nonfinite=singular_radial_boundary(kernel,separation)
+    # The taped Naive quotient and near-origin viscosity can overflow.
+    near_origin=separation in ("tiny","clamped","epsilon","near")
+    allow_nonfinite |= near_origin and (mode==sph.LaplacianScheme.Naive or kernel==sph.KernelFunctions.ViscosityKernel)
+    compare(values,run,3e-3 if dtype==torch.float32 else 2e-7,allow_nonfinite=allow_nonfinite)
     from warpSPHCore.native._inputs import prepare_operator_inputs
     from warpSPHCore.native._build import build
     from warpSPHCore.native.api import warpOperationJVP as native_jvp
     from warpSPHCore.coreOperations.wp_laplacianJVP import computeSPHLaplacianGeometryJVP
     a,b,c,e,m,lo,hi=values;qi=replace(q,positions=a,supports=c);rj=replace(r,positions=b,supports=e,masses=m)
     packed=prepare_operator_inputs(qi,rj,replace(d,min=lo,max=hi),p,g,fields=(fi,fj,mass))
-    slots=(0,1,2,3,4,7,8);seed=torch.full_like(run('native')(*values),.3)
+    slots=(0,1,2,3,4,7,8);native=run('native')(*values);seed=torch.full_like(native,.3)
     raw=build().laplacian_adjoint(packed,seed,sum(1<<s for s in slots),p.supportMode.value,p.operationMode.value,p.kernel.value,p.gradientMode.value,mode.value,False)
-    owned=torch.autograd.grad(run('native')(*values),values,seed)
+    owned=torch.autograd.grad(native,values,seed)
     tolerance=3e-3 if dtype==torch.float32 else 2e-7
-    for slot,want in zip(slots,owned):torch.testing.assert_close(raw[slot],want,rtol=tolerance,atol=tolerance,equal_nan=True)
+    for slot,want in zip(slots,owned):assert_parity(raw[slot],want,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
     qt=sph.ParticleTangentState(a.detach().new_full(a.shape,.02),c.detach()*.03,None,None)
     rt=sph.ParticleTangentState(b.detach().new_full(b.shape,-.01),e.detach()*-.02,m.detach()*.04,None)
     qi=replace(qi,positions=a.detach(),supports=c.detach());rj=replace(rj,positions=b.detach(),supports=e.detach(),masses=m.detach())
@@ -141,7 +146,7 @@ def test_boundary_reverse_products(device,kernel,separation,dimension,mode):
     actual=native_jvp(qi,p,d,adjacency=g,**options)
     reference=computeSPHLaplacianGeometryJVP(qi,d,kernel,p.supportMode,g,laplacianMode=mode,
         gradientMode=p.gradientMode,operationMode=p.operationMode,**options)
-    torch.testing.assert_close(actual,reference,rtol=tolerance,atol=tolerance,equal_nan=True)
+    assert_parity(actual,reference,rtol=tolerance,atol=tolerance,allow_nonfinite=allow_nonfinite)
 
 
 def test_calibration_grid_and_first_order_scope(device,monkeypatch):
@@ -161,11 +166,9 @@ def test_calibration_grid_and_first_order_scope(device,monkeypatch):
     for a,b,x in zip(got,want,v):torch.testing.assert_close(torch.zeros_like(x) if a is None else a,torch.zeros_like(x) if b is None else b,rtol=tolerance,atol=tolerance)
 
 
-@pytest.mark.parametrize('operation',[sph.WarpOperation.Laplacian])
 @pytest.mark.parametrize('separate_query_volume',[False,True])
-def test_query_volume_fallback_and_unread_volume(device,operation,separate_query_volume):
+def test_query_volume_fallback_and_unread_volume(device,separate_query_volume):
     q,r,d,p,g,v,states,functions=case(device,dtype=get_torch_precision())
-    p=replace(p,operation=operation)
     unread=v[13].new_ones(4).requires_grad_();values=(*v,unread)
     def function(backend):
         def run(*x):
@@ -179,7 +182,7 @@ def test_query_volume_fallback_and_unread_volume(device,operation,separate_query
     # Warp routes correction-only products through its geometry dispatcher.
     options=dict(referenceParticles=rj,adjacency=g,referenceValues=v[10],
         queryTangentState=sph.ParticleTangentState(torch.zeros_like(qi.positions),None,None,None),
-        queryValues=v[14] if operation==sph.WarpOperation.Laplacian else None,
+        queryValues=v[14],
         queryVolumes=unread if separate_query_volume else v[13],
         referenceVolumes=v[13] if separate_query_volume else None,
         tangentQueryVolumes=torch.ones_like(unread)*.07 if separate_query_volume else tangent,
@@ -191,5 +194,6 @@ def test_query_volume_fallback_and_unread_volume(device,operation,separate_query
     reference_options={key:value for key,value in options.items() if key not in ('queryVolumes','tangentQueryVolumes')}
     reference_options.update(referenceVolumes=v[13],tangentReferenceVolumes=tangent)
     expected=sph.warpOperationJVP(qi,p,domain,**reference_options)
-    torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance)
+    assert torch.count_nonzero(expected) and torch.count_nonzero(actual)
+    assert_parity(actual,expected,rtol=tolerance,atol=tolerance)
     torch.testing.assert_close(actual,function('native')(*values)*.03,rtol=tolerance,atol=tolerance)
