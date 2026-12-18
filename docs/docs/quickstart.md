@@ -2,9 +2,11 @@
 
 ## Install
 
+From the repository root, install the runtime for the default Warp backend:
+
 ```bash
-pip install -e . # default backend (torch>=2.10, warp-lang, numpy)
-# or with test tooling:
+pip install -e ".[warp]"
+# With Warp and the test tooling:
 pip install -e ".[dev]"
 ```
 
@@ -142,6 +144,13 @@ operator page under **JVP / HVP** and summarized in
 [Autodiff machinery](autograd).
 
 ## What the notebooks show
+
+In your Jupyter environment, install Warp and the notebook dependencies
+from the repository root:
+
+```bash
+pip install -e ".[warp,notebooks]"
+```
 
 The `notebooks/` directory ships Jupyter notebooks that exercise each
 operator on a lattice: `warp_density.ipynb`, `warp_gradient.ipynb`,

@@ -5,8 +5,7 @@ title: Experimental native backend
 # Experimental native backend
 
 The native backend builds neighbourhoods, evaluates all 15 radial kernel families,
-and runs the seven standard SPH operators without importing Warp. The Python
-package installs Warp for the default backend and other parts of the SPH stack.
+and runs the seven standard SPH operators without importing Warp.
 Density, interpolation, gradient, divergence, curl and Laplacian have first-order backward/VJP and JVP products for all 15 kernel families;
 the other standard operators retain the smooth-kernel qualification described below. CPU, CUDA and HIP
 share the same numerical headers; Warp remains the default backend. All seven standard operations, native CRK
@@ -32,10 +31,9 @@ is using the main checkout. Local qualification used this worktree through
 `PYTHONPATH`, leaving the existing editable installation unchanged.
 
 Select the backend before the first package import. Changing it in a running
-process is unsupported. Warp is installed by default; leave
-`WARPSPHCORE_BACKEND` unset, or set it to `warp`, to use it. The `warp` extra
-remains available for compatibility. The development extra includes Ninja so
-existing development/CI installation commands still work.
+process is unsupported. For the default Warp backend, install `.[warp]` and
+leave `WARPSPHCORE_BACKEND` unset or set it to `warp`. The `dev` extra includes
+Warp, Ninja and the test and build tools.
 
 The loader first looks for a compatible packaged library. It checks the exact
 qualified Torch build, backend runtime, machine architecture, requested GPU

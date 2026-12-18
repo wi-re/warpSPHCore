@@ -1,7 +1,7 @@
 # Runnable composition examples
 
-These scripts are small external clients of the public package. Install
-`pip install -e .` from the repository, then run:
+These scripts are small external clients of the public package. From the
+repository root, run `pip install -e ".[warp]"` before running the full set.
 
 ```bash
 python scripts/examples/run_all.py --device cpu --precision float32
@@ -85,6 +85,9 @@ guards and the Warp backend's forward-only contract. These examples are
 eager CPU/CUDA programs; they do not promise complete CUDA graph capture.
 
 ## Installed-artifact check
+
+Use `pip install -e ".[dev]"` to include the build tools and Warp
+dependency used by the wheel checker.
 
 ```bash
 python -m build --wheel --outdir /tmp/warpsphcore-wheel
