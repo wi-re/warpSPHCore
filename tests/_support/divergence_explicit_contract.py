@@ -3,6 +3,7 @@ from dataclasses import replace
 import torch
 import warpSPHCore as sph
 from .divergence_contract import case as divergence_case,oracle as divergence_equation
+from .explicit_product_boundary import one_edge_boundary_values
 
 DIRECTION_SLOTS=(0,1,2,3,4,8,9,10,11,12,13,14,15,16,18)
 
@@ -47,18 +48,13 @@ def oracle(values,domain,properties,graph,volume=False,crk=False,renorm=False,gr
     return torch.autograd.functional.jvp(primal,v,t,create_graph=True)[1]
 
 
-def boundary_case(device,dimension,dtype,kernel,support,delta,corrected=False,role='joint'):
-    q,r,d,p,g,v,states,functions=case(device,dimension,dtype,kernel=kernel,support=support,volume=corrected,crk=corrected,renorm=corrected)
-    d.periodic.zero_();q.kinds.zero_();r.kinds.zero_()
-    g.paddedJ=torch.tensor([0,1],device=device,dtype=sph.get_torch_index_dtype());g.numNeighbors=torch.ones(2,device=device,dtype=torch.int32);g.edgeOffsets=torch.arange(2,device=device,dtype=sph.get_torch_offset_dtype())
-    v=list(v);v[0]=torch.zeros_like(v[0]);v[0][:,0]=delta;v[1]=torch.zeros_like(v[1]);v[2]=torch.full_like(v[2],.8);v[3]=torch.full_like(v[3],.8)
-    v[20]=torch.full_like(v[20],.03);v[21]=torch.full_like(v[21],-.02);v[22]=v[2]*.03;v[23]=v[3]*-.02
-    if role!='joint':
-        active=(22,23) if role=='support' else (24,25,26) if role=='mass_density' else (27,31) if role=='field' else (28,29,30,32,33,34)
-        for k in range(20,35):
-            if k not in active:v[k]=torch.zeros_like(v[k])
-    v=tuple(x.detach().clone().requires_grad_(k not in (5,6)) for k,x in enumerate(v))
-    return v,functions
+def boundary_case(device, dimension, dtype, kernel, support, delta, corrected=False, role="joint"):
+    query, reference, domain, _, graph, values, _, functions = case(
+        device, dimension, dtype, kernel=kernel, support=support,
+        volume=corrected, crk=corrected, renorm=corrected,
+    )
+    values = one_edge_boundary_values(query, reference, domain, graph, values, delta, role)
+    return values, functions
 
 
 
