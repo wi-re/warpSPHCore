@@ -42,8 +42,6 @@ from report import Row, new_run_directory, plot_error_curves, render_pivot, writ
 from rkpm_modes import get_operator, register_rkpm_modes
 from test_fields import monomial_fields
 
-HERE = Path(__file__).resolve().parent
-RESULTS = HERE / "results"
 REFERENCE_MODES = ("crk", "renorm")
 
 

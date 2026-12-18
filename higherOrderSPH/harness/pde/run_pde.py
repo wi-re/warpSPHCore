@@ -15,7 +15,7 @@ precision env var is set *before* importing warpSPH, mirroring run_baseline.py.
 Usage:
     python run_pde.py --cases tgv            # one case
     python run_pde.py                        # all registered cases
-    python run_pde.py --cases tgv --smoke    # CI gate (lowest resolution)
+    python run_pde.py --cases linearWave --smoke  # optional smoke test (lowest resolution)
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ from field_error import (aligned_1d_l2_error, grid_error_p,  # noqa: E402
                          grid_l2_error, particle_error_norms)
 from pde_cases import CASES, load_case_entry        # noqa: E402
 from metrics import error_norms                      # noqa: E402
+from report import new_run_directory                # noqa: E402
 from report_pde import (merge_rows, observed_orders,  # noqa: E402
                         render_report)
 
@@ -217,7 +218,7 @@ def main(argv=None):
     p.add_argument("--cases", nargs="+", default=list(CASES),
                    choices=list(CASES))
     p.add_argument("--device", default="cuda:0")
-    p.add_argument("--out", type=Path, default=HERE)
+    p.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     p.add_argument("--smoke", action="store_true",
                    help="run only the lowest resolution of each case (CI gate)")
     args = p.parse_args(argv)
@@ -250,8 +251,9 @@ def main(argv=None):
 
     # Smoke runs (the CI gate) write their own artifacts so they never
     # clobber the full-suite results file.
-    results = args.out / "results"
-    report = args.out / ("REPORT_pde_smoke.md" if args.smoke else "REPORT_pde.md")
+    out = args.out if args.out is not None else new_run_directory("pde")
+    results = out / "results"
+    report = out / ("REPORT_pde_smoke.md" if args.smoke else "REPORT_pde.md")
     csv_name = "pde_rows_smoke.csv" if args.smoke else "pde_rows.csv"
     if not args.smoke:
         all_rows = merge_rows(results / csv_name, all_rows, args.cases,

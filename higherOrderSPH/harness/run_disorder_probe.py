@@ -63,6 +63,7 @@ from metrics import error_norms
 from operators import CorrectionCache, run_probe
 from particle_sets import build_case_from_positions
 from pde_cases import tgv_analytic_velocity
+from report import new_run_directory
 from test_fields import Field
 
 DATA = HERE / "data"
@@ -295,7 +296,7 @@ def smoke_verdict(rows: list[dict], grad_check: float) -> dict:
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--device", default="cuda:0")
-    p.add_argument("--out", type=Path, default=HERE)
+    p.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     p.add_argument("--dists", nargs="+", default=[
         "jitter", "noshift_t0", "noshift_t2", "fullshift_t0", "fullshift_t2"],
         choices=["jitter", "noshift_t0", "noshift_t2",
@@ -326,7 +327,8 @@ def main(argv=None) -> int:
 
     csv_name = "disorder_probe_rows_smoke.csv" if args.smoke \
         else "disorder_probe_rows.csv"
-    results = args.out / "results"
+    out = args.out if args.out is not None else new_run_directory("disorder")
+    results = out / "results"
     write_rows(rows, results / csv_name)
     print(f"\nwrote {results / csv_name}", flush=True)
     print_pivot(rows, dists, args.kernels)

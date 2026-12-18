@@ -59,8 +59,6 @@ from test_fields import (
     vector_field,
 )
 
-HERE = Path(__file__).resolve().parent
-
 DEFAULT_N_TARGET = 1152
 DEFAULT_JITTER = 0.3
 DEFAULT_TARGET_NEIGHBORS = 40
@@ -361,7 +359,7 @@ def write_report(path: Path, patch_rows: list[Row],
 # smoke (CI gate)
 # ---------------------------------------------------------------------------
 
-def run_smoke(device: str, kernel: KernelFunctions, out_root: Path = HERE) -> dict:
+def run_smoke(device: str, kernel: KernelFunctions, out_root: Path) -> dict:
     verdict: dict = {"checks": {}, "thresholds": {}}
     ok = True
 

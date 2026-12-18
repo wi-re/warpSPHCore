@@ -43,14 +43,13 @@ os.environ.setdefault("warpSPHCore_PRECISION", "float64")
 import argparse
 import json
 import math
+import sys
 from pathlib import Path
 
 import numpy as np
 import torch
 
 HERE = Path(__file__).resolve().parent
-RESULTS = HERE / "results"
-FIGURES = HERE / "figures"
 
 
 def _exact(t: float, params: dict, npts: int = 200001):
@@ -178,13 +177,22 @@ def main(argv=None):
     p.add_argument("--nx", type=int, default=800)
     p.add_argument("--label", default="baseline")
     p.add_argument("--device", default="cuda:0")
+    p.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     args = p.parse_args(argv)
     metrics, arrays = run(args.scheme, args.support, args.nx, device=args.device)
     metrics.update(scheme=args.scheme, support=args.support, nx=args.nx,
                    label=args.label)
-    RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / f"sod_ripple_{args.label}.json").write_text(json.dumps(metrics, indent=2))
-    plot(arrays, f"{args.scheme} {args.label}", FIGURES / f"sod_ripple_{args.label}.png")
+    out = args.out
+    if out is None:
+        sys.path.insert(0, str(HERE.parent))
+        from report import new_run_directory
+
+        out = new_run_directory("sod-ripple")
+    results = out / "results"
+    results.mkdir(parents=True, exist_ok=True)
+    (results / f"sod_ripple_{args.label}.json").write_text(json.dumps(metrics, indent=2))
+    plot(arrays, f"{args.scheme} {args.label}", out / "figures" / f"sod_ripple_{args.label}.png")
+    print(f"Writing run to {out}", file=sys.stderr)
     print(json.dumps(metrics))
     return 0
 
