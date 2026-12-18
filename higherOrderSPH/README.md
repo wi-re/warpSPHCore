@@ -1,8 +1,8 @@
-# Higher-order SPH research
+# Higher-order SPH
 
 - [Convergence harness](harness/README.md) covers static operator accuracy,
-  reference reconstruction and PDE comparisons. Its frozen SPH, CRKSPH and
-  Bonet–Lok baselines are the comparison points for future runs.
+  reference reconstruction, PDE comparisons and maintained checks. Its
+  frozen SPH, CRKSPH and Bonet–Lok baselines remain comparison points.
 - The Dehnen & Aly 2012 replication covers kernel identity, density and
   linear stability. Core retains the [density-correction design note](dehnen2012_convergence-without-pairing-instability/renorm_eps_design_note.md)
   and the paper values used by the kernel audit. Pairing relaxation, 3D Gresho
@@ -18,7 +18,9 @@ The [reconstruction documentation](../docs/docs/reconstruction.md) covers the
 production MLS/LABFM and TENO/WENO paths and their derivative contracts. Core
 qualification includes cubic MLS/LABFM frozen advection. The maintained
 [MFM/MFV documentation](../docs/docs/mfm.md) covers the Core kernels, and the
-frontend has a registered meshless step.
+frontend has a registered meshless step. The
+[harness reference stepper and MFM/MFV diagnostics](harness/README.md#mfm-and-mfv)
+provide independent qualification and frontend port-fidelity references.
 
 Remaining research includes matched frozen diffusion and full-scheme
 comparisons, LABFM boundary/disorder and hyperviscosity behavior, reconstruction
