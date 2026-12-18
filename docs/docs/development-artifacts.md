@@ -155,6 +155,19 @@ documentation artifact. Its small figures and example dataset intentionally
 remain in `docs/docs/assets/reconstruction/`, and its regeneration command
 continues to update those public assets.
 
+## Frontend search studies
+
+The frontend search comparison and its renderer live in the local solver
+checkout at revision `dcc202e37ab784338e2c9154e2ed1dddbbe52abd`. From that checkout, see
+`benchmarks/performance/SEARCH.md` for the bounded comparison and figure
+commands. The original Core scripts are preserved at `6573d52`.
+
+The October 2026 TC10 sloshing campaign is historical. Its recorded wall
+and ghost geometry fails the current solver's `ghostOffsets` check before
+any accepted step. Keep the original fixtures and source hashes for exact
+historical replay. The current sloshing case remains available in the solver
+as `python -m warpSPH.cases.freeSurface.sloshingTank`.
+
 ## Core capability qualification
 
 The bounded core pass is recorded by source commit `2034a4e`. Its final local
