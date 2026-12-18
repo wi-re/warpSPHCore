@@ -54,6 +54,7 @@ from ..enumTypes import *
 __all__ = ["mfmMomentsWarp", "mfmGradientsWarp", "mfmLimiterWarp", "mfmClosureResidualWarp",
            "mfmClosureMatvecWarp", "mfmClosureMatvecCSR", "mfmClosureWeightsWarp", "mfmFluxWarp", "mfmTimestepWarp", "mfmCoarseStencilWarp"]
 
+from ._rate_options import checkedGamma, checkedOrder
 from .vacuum import opensVacuum, vacuumContact, vacuumFaceFlux
 
 _TINY = 1.0e-30            # (1e-300 underflows to 0 in float32)
@@ -1295,11 +1296,15 @@ def mfmClosureMatvecWarp(particles, props, domain, adjacency, kappa, p):
 def mfmFluxWarp(particles, props, domain, adjacency, rho, vel, pres, gRho, gVel, gP, aRho, aVel, aP, vol, Einv, lam,
                 condBad, gamma, dt, mode, order, psi1, psi2, power, timeCentred, centred=1, areaCap=0, retry=1,
                 massLimit=0.1, faceGuard=0, closureCap=0.0):
+    if isinstance(gamma, (wp.float16, wp.float32, wp.float64)):
+        gamma = gamma.value
+    gamma = checkedGamma(gamma, get_torch_precision())
+    order = checkedOrder(order)
     with record_function("warpSPH[MFMFlux]"):
         return launchOperator(
             _FLUX_SPEC, _ctx(particles, props, domain, adjacency), rho=rho, vel=vel, pres=pres, gRho=gRho, gVel=gVel,
             gP=gP, aRho=aRho, aVel=aVel, aP=aP, vol=vol, Einv=Einv, lam=lam, condBad=condBad, gamma=scalar_t(gamma), dt=scalar_t(dt),
-            mode=int(mode), order=int(order), psi1=scalar_t(psi1), psi2=scalar_t(psi2), power=scalar_t(power),
+            mode=int(mode), order=order, psi1=scalar_t(psi1), psi2=scalar_t(psi2), power=scalar_t(power),
             timeCentred=int(timeCentred), centred=int(centred), areaCap=int(areaCap), retry=int(retry), massLimit=scalar_t(massLimit),
             faceGuard=int(faceGuard), closureCap=scalar_t(closureCap), rowStart=0)
 

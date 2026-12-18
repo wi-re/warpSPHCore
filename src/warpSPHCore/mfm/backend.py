@@ -21,6 +21,7 @@ import torch.autograd.forward_ad as fwAD
 
 from ..dataTypes import DomainDescription, OperationProperties, ParticleState
 from ..enumTypes import KernelFunctions, OperationDirection, SupportScheme
+from ._rate_options import checkedGamma, checkedOrder
 from .geometry import invertMoments
 from .precision import faceCondMax
 from .limiters import conditionBeta
@@ -512,6 +513,10 @@ class Meshless:
               cond_crit: float = 100.0, psi1: float = 0.5, psi2: float = 0.25, timeCentredFrame: bool = True,
               retry: bool = True, massFluxLimit: float = 0.1, faceGuard: int = 0):
         """``dQ/dt`` of shape ``(N, 2 + dim)`` for ``Q = (m, m v, m e_tot)``, as ``scheme.mfmRates``."""
+        if BACKEND == 'warp' and isinstance(gamma, scalar_t):
+            gamma = gamma.value
+        gamma = checkedGamma(gamma, self.particles.positions.dtype)
+        order = checkedOrder(order)
         if self.execution_backend != 'native' or self._closure_mode != 'none' or _isChunked(self.adjacency):
             self._checkForwardOnly(rho, vel, pres)
         mode = mode.upper()
@@ -533,7 +538,7 @@ class Meshless:
         dm, dp, de = self._fast.launch(
             self._operators._FLUX_SPEC, rho=rho, vel=vel, pres=pres, gRho=gRho, gVel=gVel, gP=gP, aRho=aRho, aVel=aVel, aP=aP,
             vol=self.volume, Einv=self.Einv, lam=self.lam, condBad=self.condBad, gamma=scalar_t(gamma), dt=scalar_t(dt),
-            mode=int(0 if mode.upper() == "MFM" else 1), order=int(order), psi1=scalar_t(psi1), psi2=scalar_t(psi2),
+            mode=int(0 if mode.upper() == "MFM" else 1), order=order, psi1=scalar_t(psi1), psi2=scalar_t(psi2),
             power=scalar_t(self.closure_power), timeCentred=int(timeCentredFrame), centred=int(self.centred),
             areaCap=int(self.areaCap), retry=int(retry), massLimit=scalar_t(massFluxLimit),
             faceGuard=int(faceGuard), closureCap=scalar_t(self.closure_cap), rowStart=0)

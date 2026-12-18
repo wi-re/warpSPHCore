@@ -5,6 +5,7 @@ from ...native._inputs import prepare_adjacency, prepare_geometry
 from ...native._checks import check_execution
 from ...autograd.operator_spec import SPHContext,OperatorSpec,ExtraSpec,ExtraKind,RowRole,OutputSpec
 from ...native._row_dispatch import output
+from .._rate_options import checkedGamma, checkedOrder
 
 _FIELDS = ('rho','vel','pres','gRho','gVel','gP','aRho','aVel','aP','vol','Einv','lam','condBad','beta','kappa','p','cellId','gammas','materials','deviceDt')
 _FLOATS = dict(gamma=1.4,dt=0.,psi1=.5,psi2=.25,power=1.,massLimit=.1,closureCap=0.,cfl=.2)
@@ -177,6 +178,9 @@ def mfmFluxNative(
         particles, props, domain, adjacency, rho, vel, pres, gRho, gVel, gP, aRho, aVel, aP, vol, Einv, lam,
                 condBad, gamma, dt, mode, order, psi1, psi2, power, timeCentred, centred=1, areaCap=0, retry=1,
                 massLimit=0.1, faceGuard=0, closureCap=0.0, materials=None):
+    if not isinstance(gamma, torch.Tensor):
+        gamma = checkedGamma(gamma, particles.positions.dtype)
+    order = checkedOrder(order)
     material = materials is not None or isinstance(gamma,torch.Tensor) or isinstance(dt,torch.Tensor)
     if material:
         if materials is None:materials=torch.zeros_like(rho,dtype=torch.int32)
@@ -184,7 +188,7 @@ def mfmFluxNative(
         if not isinstance(dt,torch.Tensor):dt=rho.new_tensor([dt])
     return _call(_MATERIAL_FLUX_SPEC if material else _FLUX_SPEC,particles,props,domain,adjacency,
                 rho=rho, vel=vel, pres=pres, gRho=gRho, gVel=gVel, gP=gP, aRho=aRho, aVel=aVel, aP=aP,
-        vol=vol, Einv=Einv, lam=lam, condBad=condBad, gamma=gamma, dt=dt, mode=int(mode), order=int(order),
+        vol=vol, Einv=Einv, lam=lam, condBad=condBad, gamma=gamma, dt=dt, mode=int(mode), order=order,
         psi1=psi1, psi2=psi2, power=power, timeCentred=int(timeCentred), centred=int(centred),
         areaCap=int(areaCap), retry=int(retry), massLimit=massLimit, faceGuard=int(faceGuard),
         closureCap=closureCap, rowStart=0, **({'materials':materials} if material else {}))

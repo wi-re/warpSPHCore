@@ -138,6 +138,8 @@ $$
 x_* = x_i+\frac{h_i}{h_i+h_j}(x_j-x_i).
 $$
 
+The rate APIs and exported `mfmFluxWarp` and `mfmFluxNative` helpers accept
+integer `order=1` or `order=2`.
 `order=1` uses piecewise-constant states. `order=2` adds limited spatial
 reconstruction and, for positive `dt`, half-step primitive prediction.
 `dt=0` skips prediction. Current defaults combine lab-frame prediction,
@@ -154,9 +156,17 @@ after summing all outgoing transfers, or positive internal energy after an
 arbitrary timestep. Check the actual update. `primitives` floors pressure,
 so validation must also inspect raw internal energy.
 
-The gas law is ideal gas with scalar $\gamma>1$. Torch `faceFlux` accepts a
-custom MFM `starFn`, forwarded by `mfmRates`. This replaces neither the
-ideal-gas predictor nor the CFL estimate. Warp rates have no custom-star hook.
+The ideal-gas rates and fluxes require scalar host $\gamma$ to remain finite
+and greater than one in the working precision. The Torch reference can also
+differentiate a real scalar tensor $\gamma$. It checks CPU tensor values for
+finiteness and $\gamma>1$. Callers supplying a device tensor to the reference
+or a material field to the native flux are responsible for that domain.
+The CFL estimate uses $\gamma P$ directly, so passing $\gamma=1$ with a
+pre-scaled pressure is valid there.
+
+Torch `faceFlux` accepts a custom MFM `starFn`, forwarded by `mfmRates`.
+The ideal-gas predictor and CFL estimate still apply. Warp rates have no
+custom-star hook.
 
 ## Public use
 

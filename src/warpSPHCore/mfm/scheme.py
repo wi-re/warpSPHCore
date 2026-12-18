@@ -27,6 +27,7 @@ from typing import Dict, Optional
 
 import torch
 
+from ._rate_options import checkedGamma, checkedOrder, checkReferenceGamma
 from .geometry import MeshlessGeometry
 from .limiters import conditionBeta, pairLimit, slopeLimiter
 from .riemann import faceFlux, robustFaceFlux
@@ -64,13 +65,18 @@ def _timeDerivative(rho, vel, P, grad, gamma):
 
 
 def mfmRates(geom: MeshlessGeometry, rho: torch.Tensor, vel: torch.Tensor, P: torch.Tensor,
-             gamma: float, dt: float = 0.0, mode: str = "MFM", order: int = 2,
+             gamma: float | torch.Tensor, dt: float = 0.0, mode: str = "MFM", order: int = 2,
              beta_min: float = 1.0, beta_max: float = 2.0, cond_crit: float = 100.0,
              psi1: float = 0.5, psi2: float = 0.25, conservativeLimiter: bool = False,
              timeCentredFrame: bool = True, starFn=None, retry: bool = True,
              massFluxLimit: float = 0.1):
     """Rates ``dQ/dt`` of shape ``(N, 2 + dim)`` and a dict of diagnostics
     (``flux``, ``Sstar``, ``Pstar``, ``alpha``)."""
+    if isinstance(gamma, torch.Tensor):
+        checkReferenceGamma(gamma)
+    else:
+        gamma = checkedGamma(gamma, rho.dtype)
+    order = checkedOrder(order)
     mode = mode.upper()
     if mode not in ("MFM", "MFV"):
         raise ValueError("mode must be 'MFM' or 'MFV'")
