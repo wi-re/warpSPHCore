@@ -20,9 +20,10 @@ from __future__ import annotations
 import pytest
 import torch
 
+from _geometry_jvp_cases import DEVICE, DTYPE, KERNEL, _grid_case_2d, _line_case, _make_domain
+
 from warpSPHCore import (
     AdjacencyList,
-    DomainDescription,
     OperationProperties,
     ParticleState,
     ParticleTangentState,
@@ -30,46 +31,7 @@ from warpSPHCore import (
     warpOperation,
     warpOperationJVP,
 )
-from warpSPHCore.enumTypes import OperationDirection, SupportScheme, WarpOperation, KernelFunctions
-
-DEVICE = torch.device("cpu")
-DTYPE = torch.float32
-KERNEL = KernelFunctions.Wendland2
-
-
-def _make_domain(dim: int, margin: float = 10.0) -> DomainDescription:
-    return DomainDescription(
-        min=torch.tensor([-margin] * dim, dtype=DTYPE, device=DEVICE),
-        max=torch.tensor([margin] * dim, dtype=DTYPE, device=DEVICE),
-        periodic=torch.tensor([False] * dim, device=DEVICE),
-        dim=dim,
-    )
-
-
-def _line_case(n: int = 7, xmin: float = -1.0, xmax: float = 1.0):
-    positions = torch.linspace(xmin, xmax, n, dtype=DTYPE, device=DEVICE).unsqueeze(-1)
-    spacing = (xmax - xmin) / max(n - 1, 1)
-    h = max(2.5 * spacing, 1e-3)
-    supports = torch.full((n,), h, dtype=DTYPE, device=DEVICE)
-    # Non-uniform supports: uniform h collapses Gather/Scatter/MeanSymmetric/
-    # KernelMeanSymmetric to numerically identical cases (warpier_adjoint.md
-    # Tier 2.1's "process notes"), silently hiding a wrong SupportScheme
-    # dispatch.
-    supports = supports * (1.0 + 0.15 * torch.linspace(-1, 1, n, dtype=DTYPE))
-    masses = torch.full((n,), 1.0, dtype=DTYPE, device=DEVICE)
-    return positions, supports, masses
-
-
-def _grid_case_2d(n_per_side: int = 3, spacing: float = 0.4):
-    coords = torch.linspace(-(n_per_side - 1) / 2 * spacing, (n_per_side - 1) / 2 * spacing,
-                             n_per_side, dtype=DTYPE, device=DEVICE)
-    gx, gy = torch.meshgrid(coords, coords, indexing="ij")
-    positions = torch.stack([gx.reshape(-1), gy.reshape(-1)], dim=1)
-    n = positions.shape[0]
-    h = max(2.5 * spacing, 1e-3)
-    supports = torch.full((n,), h, dtype=DTYPE, device=DEVICE) * (1.0 + 0.15 * torch.linspace(-1, 1, n, dtype=DTYPE))
-    masses = torch.full((n,), 1.0, dtype=DTYPE, device=DEVICE)
-    return positions, supports, masses
+from warpSPHCore.enumTypes import OperationDirection, SupportScheme, WarpOperation
 
 
 @pytest.mark.parametrize("mode", [

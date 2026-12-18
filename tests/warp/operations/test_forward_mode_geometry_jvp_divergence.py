@@ -13,8 +13,9 @@ import torch
 
 from conftest import stable_seed
 
+from _geometry_jvp_cases import DEVICE, DTYPE, KERNEL, _densities_for, _grid_case_2d, _make_domain
+
 from warpSPHCore import (
-    DomainDescription,
     OperationProperties,
     ParticleState,
     ParticleTangentState,
@@ -22,39 +23,7 @@ from warpSPHCore import (
     warpOperation,
     warpOperationJVP,
 )
-from warpSPHCore.enumTypes import GradientScheme, OperationDirection, SupportScheme, WarpOperation, KernelFunctions
-
-DEVICE = torch.device("cpu")
-DTYPE = torch.float32
-KERNEL = KernelFunctions.Wendland2
-
-
-def _make_domain(dim: int, margin: float = 10.0) -> DomainDescription:
-    return DomainDescription(
-        min=torch.tensor([-margin] * dim, dtype=DTYPE, device=DEVICE),
-        max=torch.tensor([margin] * dim, dtype=DTYPE, device=DEVICE),
-        periodic=torch.tensor([False] * dim, device=DEVICE),
-        dim=dim,
-    )
-
-
-def _grid_case_2d(n_per_side: int = 3, spacing: float = 0.4):
-    coords = torch.linspace(-(n_per_side - 1) / 2 * spacing, (n_per_side - 1) / 2 * spacing,
-                             n_per_side, dtype=DTYPE, device=DEVICE)
-    gx, gy = torch.meshgrid(coords, coords, indexing="ij")
-    positions = torch.stack([gx.reshape(-1), gy.reshape(-1)], dim=1)
-    n = positions.shape[0]
-    h = max(2.5 * spacing, 1e-3)
-    supports = torch.full((n,), h, dtype=DTYPE, device=DEVICE) * (1.0 + 0.15 * torch.linspace(-1, 1, n, dtype=DTYPE))
-    masses = torch.full((n,), 1.0, dtype=DTYPE, device=DEVICE)
-    return positions, supports, masses
-
-
-def _densities_for(positions, supports, masses, kinds, domain, adjacency):
-    p = ParticleState(positions=positions, supports=supports, masses=masses, densities=None, kinds=kinds)
-    props = OperationProperties(kernel=KERNEL, operation=WarpOperation.Density,
-                                supportMode=SupportScheme.Gather, operationMode=OperationDirection.AllToAll)
-    return warpOperation(p, props, domain, adjacency=adjacency).detach()
+from warpSPHCore.enumTypes import GradientScheme, OperationDirection, SupportScheme, WarpOperation
 
 
 def _check_jacobian_reference(positions, supports, masses, domain, adjacency, mode, scheme):
