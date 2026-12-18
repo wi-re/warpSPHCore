@@ -1,35 +1,35 @@
 #!/usr/bin/env python3
 """Per-stage call-overhead benchmark for warpSPHCore operator calls.
 
-Deliverable for warpier_fields.md Step 0. Measures the fixed Python/marshalling
-cost of a single ``warpOperation(...)`` call -- as opposed to
-``scripts/diagnostics/operation_matrix.py`` (forward-value correctness) or the ``gradcheck``
-skill (gradient correctness) -- across N, dimension, traversal mode, and
-correction path, plus a grad-path variant.
+Measures forward Density calls using a reused adjacency list. With
+``--grad``, also measure the forward call that records an autograd graph.
 
-Stage breakdown (matches warpier_fields.md Section 1.2):
+Named stage columns are self CPU times from torch.profiler record_function
+sections, in microseconds per call:
     extract   -- extractStateInfo (state resolution, dummy-tensor lookups)
-    convert   -- StateAwareWarpFunction.forward's torch->warp conversion loop
-    build_fn  -- Warp struct assembly (build_fn closure)
-    allocate  -- output allocation (allocateTorchWarp via launch_kernel)
-    total     -- wall time for the whole warpOperation(...) call
-    other     -- total - (extract + convert + build_fn + allocate); this is
-                 wp.launch + torch.autograd.Function.apply overhead + the actual
-                 GPU kernel dispatch.
+    convert   -- StateAwareWarpFunction.forward's torch-to-Warp conversion
+    build_fn  -- Warp struct assembly
+    allocate  -- output allocation via launch_kernel
 
-Stage times are read from torch.profiler record_function labels already
-present on the hot path (extractStateInfo's sub-stages, and the convert/
-build_fn/allocate_output labels added alongside this script -- see
-stateAwareWarpFunction.py and launcher.py). ``total`` is a plain wall-clock
-measurement outside the profiler, so profiler overhead never contaminates it;
-profiler-derived stage numbers are reported as a fraction of that total,
-independent of the profiler's own instrumentation overhead.
+``total`` measures a synchronized batch with Core record_function hooks
+enabled and no torch profiler attached. ``profiled_total`` measures a
+separate batch including the profiler's setup and teardown. The named stages
+come from that instrumented batch. The difference between the two totals
+includes profiler overhead. Use each batch's timing independently.
 
-Usage:
-    python scripts/benchmarks/bench_call_overhead.py
+Set WARPSPHCORE_PROFILING=1 before launching the benchmark so Core emits the
+named sections. From the Core source checkout:
+
+    export WARPSPHCORE_BACKEND=warp WARPSPHCORE_OPERATORS=warp WARPSPHCORE_PROFILING=1
     python scripts/benchmarks/bench_call_overhead.py --ns 2000 20000 200000 --dims 2
     python scripts/benchmarks/bench_call_overhead.py --grad --ns 20000
-    python scripts/benchmarks/bench_call_overhead.py --record docs/regression/bench_call_overhead_baseline.md
+
+To keep a report, set WARPSPH_DEVELOPMENT_ROOT to the shared evidence root:
+
+    study="$WARPSPH_DEVELOPMENT_ROOT/core/experiments/call-overhead"
+    mkdir -p "$study"
+    run="$(mktemp -d "$study/run.XXXXXXXX")"
+    python scripts/benchmarks/bench_call_overhead.py --device cpu --ns 64 --iters 20 --record "$run/report.md"
 """
 
 from __future__ import annotations
@@ -38,8 +38,9 @@ import argparse
 import os
 import sys
 import time
-from dataclasses import dataclass, field
-from typing import Optional
+from dataclasses import dataclass
+from math import isfinite
+from pathlib import Path
 
 import torch
 
@@ -161,18 +162,16 @@ _STAGE_LABELS = {
 @dataclass
 class StageTimes:
     total_us: float
-    stage_us: dict = field(default_factory=dict)
-    n_calls: int = 0
+    profiled_total_us: float
+    stage_us: dict[str, float]
+    n_calls: int
 
     def per_call(self) -> dict:
-        out = {"total": self.total_us / self.n_calls}
-        acct = 0.0
-        for name, us in self.stage_us.items():
-            v = us / self.n_calls
-            out[name] = v
-            acct += v
-        out["other"] = out["total"] - acct
-        return out
+        return {
+            **{name: us / self.n_calls for name, us in self.stage_us.items()},
+            "total": self.total_us / self.n_calls,
+            "profiled_total": self.profiled_total_us / self.n_calls,
+        }
 
 
 def _synchronize(device: torch.device):
@@ -184,6 +183,12 @@ def run_bench(fn, device: torch.device, warmup: int, iters: int) -> StageTimes:
     for _ in range(warmup):
         fn()
     _synchronize(device)
+
+    started = time.perf_counter()
+    for _ in range(iters):
+        fn()
+    _synchronize(device)
+    total_us = (time.perf_counter() - started) * 1e6
 
     from torch.profiler import profile, ProfilerActivity
     activities = [ProfilerActivity.CPU]
@@ -205,30 +210,21 @@ def run_bench(fn, device: torch.device, warmup: int, iters: int) -> StageTimes:
                 # record_function children, so nested stages don't double count.
                 stage_us[name] += evt.self_cpu_time_total
 
-    return StageTimes(total_us=(t1 - t0) * 1e6, stage_us=stage_us, n_calls=iters)
+    missing = [label for name, label in _STAGE_LABELS.items()
+               if not isfinite(stage_us[name]) or stage_us[name] <= 0]
+    if missing:
+        raise RuntimeError("Missing positive profiler times for " + ", ".join(missing))
+
+    return StageTimes(total_us=total_us, profiled_total_us=(t1 - t0) * 1e6,
+                      stage_us=stage_us, n_calls=iters)
 
 
 # --------------------------------------------------------------------------
 # Sweep
 # --------------------------------------------------------------------------
 
-@dataclass
-class Config:
-    dim: int
-    n: int
-    traversal: str        # "grid" (prebuilt CompactHashMap, reused every call) -- see note below
-    correction: str        # "none" (only "none" wired up here; CRK/renorm need extra state)
-    grad: bool
-
-
-def make_call(cfg: Config, device: torch.device, dtype: torch.dtype):
-    # NOTE: "adjacency" traversal (a real neighbor-list AdjacencyListWarp, as
-    # opposed to the compact-hash-grid CompactHashMap) has no construction
-    # site anywhere in this repo today -- extractStateInfo/warpOperation
-    # accept one, but nothing builds one. Only "grid" is exercised here.
-    # The CompactHashMap is built once and reused across calls so the sweep
-    # measures operator call overhead, not hash-map construction.
-    particles, domain = build_case(cfg.n, cfg.dim, device, dtype, requires_grad=cfg.grad)
+def make_call(n: int, dim: int, grad: bool, device: torch.device, dtype: torch.dtype):
+    particles, domain = build_case(n, dim, device, dtype, requires_grad=grad)
     actual_n = particles.positions.shape[0]
     adjacency = radiusSearchCompactHashMap(particles, domain, mode=SupportScheme.Gather)
     op_props = OperationProperties(
@@ -244,24 +240,23 @@ def make_call(cfg: Config, device: torch.device, dtype: torch.dtype):
     return call, actual_n
 
 
-def fmt(us: Optional[float]) -> str:
-    if us is None:
-        return "   --   "
-    return f"{us:8.1f}"
-
-
-def main():
+def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ns", type=int, nargs="+", default=[2000, 20000, 200000])
     ap.add_argument("--dims", type=int, nargs="+", default=[2])
-    ap.add_argument("--traversals", choices=["grid"], nargs="+", default=["grid"])
     ap.add_argument("--precision", choices=["float32", "float64"], default="float32")
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--grad", action="store_true", help="also run the grad-path variant")
     ap.add_argument("--warmup", type=int, default=10)
     ap.add_argument("--iters", type=int, default=200)
-    ap.add_argument("--record", type=str, default=None, help="write results as a markdown table to this path")
+    ap.add_argument("--record", type=Path, help="write results as a Markdown table at a new path")
     args = ap.parse_args()
+    if args.warmup < 0 or args.iters < 1:
+        ap.error("--warmup must be nonnegative and --iters must be positive")
+    if os.environ.get("WARPSPHCORE_PROFILING") != "1":
+        ap.error("set WARPSPHCORE_PROFILING=1 before launching the benchmark")
+    if args.record is not None and (args.record.exists() or args.record.is_symlink()):
+        ap.error(f"--record already exists: {args.record}")
 
     _configure(args.precision)
 
@@ -270,42 +265,50 @@ def main():
         raise SystemExit("--device cuda requested but CUDA is not available")
     dtype = torch.float32 if args.precision == "float32" else torch.float64
 
-    header = ["dim", "N", "traversal", "grad", "extract", "convert", "build_fn", "allocate", "other", "total"]
+    timings = [*_STAGE_LABELS, "total", "profiled_total"]
+    header = ["dim", "N", "grad", *timings]
     rows = []
-    print(f"{'dim':>4} {'N':>8} {'trav':>10} {'grad':>5} "
-          f"{'extract':>8} {'convert':>8} {'build_fn':>8} {'allocate':>8} {'other':>8} {'total':>8}   (us/call)")
+    failed = False
+    print(f"{'dim':>4} {'N':>8} {'grad':>5} "
+          + " ".join(f"{name:>14}" for name in timings) + "   (us/call)")
 
     grad_variants = [False, True] if args.grad else [False]
 
     for dim in args.dims:
-        for traversal in args.traversals:
-            for n in args.ns:
-                for grad in grad_variants:
-                    cfg = Config(dim=dim, n=n, traversal=traversal, correction="none", grad=grad)
-                    try:
-                        call, actual_n = make_call(cfg, device, dtype)
-                        iters = args.iters if actual_n <= 20000 else max(20, args.iters // 10)
-                        times = run_bench(call, device, args.warmup, iters)
-                        per = times.per_call()
-                        print(f"{dim:>4} {actual_n:>8} {traversal:>10} {str(grad):>5} "
-                              f"{fmt(per['extract'])} {fmt(per['convert'])} {fmt(per['build_fn'])} "
-                              f"{fmt(per['allocate'])} {fmt(per['other'])} {fmt(per['total'])}")
-                        rows.append([dim, actual_n, traversal, grad, per['extract'], per['convert'],
-                                     per['build_fn'], per['allocate'], per['other'], per['total']])
-                    except Exception as e:
-                        print(f"{dim:>4} {n:>8} {traversal:>10} {str(grad):>5}   ERROR: {e}")
+        for n in args.ns:
+            for grad in grad_variants:
+                try:
+                    call, actual_n = make_call(n, dim, grad, device, dtype)
+                    iters = args.iters if actual_n <= 20000 else max(20, args.iters // 10)
+                    times = run_bench(call, device, args.warmup, iters)
+                    per = times.per_call()
+                    print(f"{dim:>4} {actual_n:>8} {str(grad):>5} "
+                          + " ".join(f"{per[name]:14.2f}" for name in timings))
+                    rows.append([dim, actual_n, grad, *[per[name] for name in timings]])
+                except Exception as e:
+                    failed = True
+                    print(f"{dim:>4} {n:>8} {str(grad):>5}   ERROR: {e}",
+                          file=sys.stderr)
 
-    if args.record:
-        os.makedirs(os.path.dirname(args.record) or ".", exist_ok=True)
-        with open(args.record, "w") as f:
-            f.write(f"# bench_call_overhead baseline\n\n")
+    if failed:
+        return 1
+    if args.record is not None:
+        args.record.parent.mkdir(parents=True, exist_ok=True)
+        with args.record.open("x", encoding="utf-8") as f:
+            f.write("# Core operator call overhead\n\n")
             f.write(f"precision={args.precision} device={args.device}\n\n")
+            f.write("Forward Density with a reused adjacency list.\n\n")
+            f.write("Microseconds per call. Named stages are self CPU times from the "
+                    "instrumented batch. Both batches enable Core record_function hooks. "
+                    "The total batch has no torch profiler attached. The profiled_total "
+                    "batch includes profiler setup and teardown.\n\n")
             f.write("| " + " | ".join(header) + " |\n")
             f.write("|" + "---|" * len(header) + "\n")
             for r in rows:
                 f.write("| " + " | ".join(f"{v:.1f}" if isinstance(v, float) else str(v) for v in r) + " |\n")
         print(f"\nWrote {args.record}")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
