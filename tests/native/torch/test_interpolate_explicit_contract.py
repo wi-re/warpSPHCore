@@ -3,6 +3,7 @@ import pytest
 import torch
 import warpSPHCore as sph
 from _support.interpolate_explicit_contract import case,oracle
+from _sparse_explicit_products import assert_deterministic_reverse, strided_sparse_inputs
 
 
 @pytest.mark.parametrize('kernel',list(sph.KernelFunctions))
@@ -29,28 +30,19 @@ def test_scalar_weighted_and_packed_reverse_independent_equation(device,dimensio
 
 
 @pytest.mark.parametrize('index,offset',[(torch.int32,torch.int32),(torch.int32,torch.int64),(torch.int64,torch.int32),(torch.int64,torch.int64)])
-def test_sparse_strided_deterministic_reverse_and_topology_lifetime(device,index,offset):
-    q,r,d,p,g,v,states,functions=case(device,graph_types=(index,offset),volume=True,crk=True,field_shape=(2,3,2))
-    g.paddedJ=torch.tensor([-1,-1,0,2,2,-1,-1],device=device,dtype=index)
-    g.numNeighbors=torch.tensor([3,0],device=device,dtype=torch.int32);g.edgeOffsets=torch.tensor([2,6],device=device,dtype=offset)
-    def strided(x):
-        store=torch.empty((*x.shape,2),device=x.device,dtype=x.dtype);store[...,0]=x.detach()
-        return store[...,0].requires_grad_(x.requires_grad)
-    v=tuple(strided(x) for x in v);run=functions('native');inputs=[x for x in v if x.requires_grad]
-    expected=oracle(v,d,p,g,True,True);seed=torch.linspace(-.3,.7,expected.numel(),device=device,dtype=expected.dtype).reshape_as(expected);wanted=torch.autograd.grad(expected,inputs,seed,allow_unused=True)
-    prior=torch.are_deterministic_algorithms_enabled()
-    try:
-        torch.use_deterministic_algorithms(True)
-        for attempt in range(3):
-            y=run(*v);bars=torch.autograd.grad(y,inputs,seed,allow_unused=True)
-            for a,b,x in zip(bars,wanted,inputs):torch.testing.assert_close(torch.zeros_like(x) if a is None else a,torch.zeros_like(x) if b is None else b,rtol=5e-8,atol=5e-8)
-            if attempt==0:first=bars
-            else:
-                for a,b in zip(first,bars):
-                    if a is not None:torch.testing.assert_close(a,b,rtol=0,atol=0)
-    finally:torch.use_deterministic_algorithms(prior)
-    y=run(*v);g.paddedJ[2]=1
-    with pytest.raises(RuntimeError,match='topology changed|modified by an inplace'):torch.autograd.grad(y,v[14],torch.ones_like(y))
+def test_sparse_strided_deterministic_reverse_and_topology_lifetime(device, index, offset):
+    _, _, domain, properties, graph, values, _, functions = case(
+        device, graph_types=(index, offset), volume=True, crk=True, field_shape=(2, 3, 2),
+    )
+    values = strided_sparse_inputs(graph, values, index, offset)
+    native = functions("native")
+    reference = oracle(values, domain, properties, graph, True, True)
+    assert_deterministic_reverse(native, values, reference, tolerance=5e-8)
+
+    output = native(*values)
+    graph.paddedJ[2] = 1
+    with pytest.raises(RuntimeError, match="topology changed|modified by an inplace"):
+        torch.autograd.grad(output, values[14], torch.ones_like(output))
 
 
 
