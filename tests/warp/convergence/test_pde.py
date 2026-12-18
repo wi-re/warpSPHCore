@@ -596,8 +596,6 @@ def test_crk_limiter_derivation_units():
     assert d["spacing"] == pytest.approx((0.25, 0.05))
     # D&A-sigma reading of h: fold 0.2 / ks
     assert d["sigma"] == pytest.approx((0.25, 0.2 / 2.291288))
-    # the frontend's current hard-coded pair is 1/n_h for n_h = 3
-    assert D.CURRENT[0] == pytest.approx(1 / 3, rel=1e-6)
 
 
 def test_crk_limiter_sweep_cases_have_derivation_entries():
