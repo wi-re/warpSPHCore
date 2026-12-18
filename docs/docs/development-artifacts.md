@@ -62,7 +62,7 @@ The operator, Krylov, and neighbor benchmark studies moved to
 Dehnen–Aly replication, additional reconstruction and convergence campaigns,
 and PDE case notes moved to `experiments/higher-order-sph/`.
 The reviewed transfer is on the local branch `codex/core-reduction-20261218`
-at research revision `b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8`. Both directories
+at research revision `cb6a57f9a91a6d7291037fead1fb5f2d65196a4a`. Both directories
 have replay instructions for selecting Core source and external results.
 
 The original Core paths are preserved at Core revision
@@ -79,12 +79,12 @@ export WARPSPH_DEVELOPMENT_ROOT=/path/to/warpSPHDevelopment
 RESEARCH_REPO="$WARPSPH_DEVELOPMENT_ROOT/core/research/native-backend"
 REPLAY_ROOT="$(mktemp -d /tmp/warpsph-replay.XXXXXXXX)"
 RESEARCH_CHECKOUT="$REPLAY_ROOT/native-backend"
-git -C "$RESEARCH_REPO" worktree add --detach "$RESEARCH_CHECKOUT" b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8
+git -C "$RESEARCH_REPO" worktree add --detach "$RESEARCH_CHECKOUT" cb6a57f9a91a6d7291037fead1fb5f2d65196a4a
 ```
 
 For an independent clone, use `git clone --no-hardlinks "$RESEARCH_REPO"
 "$RESEARCH_CHECKOUT"` from the same variable setup, then run
-`git -C "$RESEARCH_CHECKOUT" checkout --detach b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8`.
+`git -C "$RESEARCH_CHECKOUT" checkout --detach cb6a57f9a91a6d7291037fead1fb5f2d65196a4a`.
 
 ## Local archive
 
