@@ -34,11 +34,6 @@ def buildCompactHashMap(
     with record_function("warpNeighborSearch - buildCompactHashMap"):
         with record_function("neighborSearch - preprocess"):
             mode_uint = int(mode.value) if OPERATORS == 'native' else wp.uint32(mode.value)
-            # mode_map = {'gather': 1, 'scatter': 2, 'symmetric': 3, 'superSymmetric': 4, ''}
-            # mode_uint = mode_map.get(mode, 0)
-            # if mode_uint == 0:
-                # raise ValueError(f"Invalid mode: {mode}. Supported modes are: {list(mode_map.keys())}")
-                
             minDomain = domainDescription.min if domainDescription.min is not None else None
             maxDomain = domainDescription.max if domainDescription.max is not None else None
             hMax = computeGridSupport(querySupports, referenceSupports, mode)
@@ -64,11 +59,9 @@ def buildCompactHashMap(
 
 
 
-            # Do the actual resort
             sortedPositions = x[sortIndex,:]
-            # sortedSupports = xSupport[sortIndex]
         with record_function("neighborSearch - buildCells"):
-            # compact teh list of occupied cells
+            # Compact the list of occupied cells.
             cellIndices, cellCounters = torch.unique_consecutive(sortedLinear, return_counts=True, return_inverse=False)
             cellCounters = cellCounters.to(torch.int32)
             # Needs to zero padded for the indexing to work properly as the 0th cell is valid and cumsum doesn't include the first element
@@ -82,11 +75,6 @@ def buildCompactHashMap(
             # cellCounters contains the number of particles in each cell
             # cumCell contains the cumulative sum of the number of particles in each cell, i.e., the offset into the cell
             # With this information we can build a datastructure with [begin, end) for each cell using cellCounters and cumCell!
-
-            # print('cellIndices', cellIndices.device, cellIndices.dtype, cellIndices.shape)
-            # print('cumCell', cumCell.device, cumCell.dtype, cumCell.shape)
-            # print('cellCounters', cellCounters.device, cellCounters.dtype, cellCounters.shape)
-
 
             cellTable = torch.stack((cellIndices, cumCell, cellCounters), dim = 1)
     
@@ -105,27 +93,10 @@ def buildCompactHashMap(
                 # uint32), so this already gives us an int32 tensor directly --
                 # matches the .to(torch.int32) the old wp.to_torch() path needed.
                 hashedIndices, hashedIndices_warp = allocateTorchWarp(cellGridIndices.shape[0], wp.uint32, warpDevice)
-                # launched on torch's current stream, so the torch ops below are
-                # ordered after it without the device-wide wp.synchronize() this
-                # used to need (nor the unused torch reference hash it computed)
+                # Launch on the current Torch stream to order the hash writes
+                # before the tensor operations below.
                 wp.launch(hashCells, dim=cellGridIndices.shape[0], inputs=[cellGridIndices_warp, wp.uint32(hashMapLength), hashedIndices_warp], device=warpDevice,
                           stream=wp.stream_from_torch(torch.cuda.current_stream(torchDevice)) if torchDevice.type == 'cuda' else None)
-                # if not torch.equal(hashedIndices, referenceHashedIndices):
-                #     mismatch = torch.nonzero(hashedIndices != referenceHashedIndices, as_tuple=False).flatten()
-                #     sample = mismatch[:8]
-                #     details = []
-                #     for idx in sample:
-                #         i = int(idx.item())
-                #         c = cellGridIndices[i].tolist()
-                #         got = int(hashedIndices[i].item())
-                #         exp = int(referenceHashedIndices[i].item())
-                #         details.append(f"cell={c}, got={got}, expected={exp}")
-                #     raise RuntimeError(
-                #         "Warp hash assignment mismatch detected for occupied cells. "
-                #         f"mismatches={int(mismatch.numel())}, sample=[" + "; ".join(details) + "]"
-                #     )
-                # print(hashedIndices_warp)
-
             sortedSupports = referenceSupports[sortIndex] if referenceSupports is not None else None
 
 
@@ -157,13 +128,10 @@ def buildCompactHashMap(
             offsets = torch.cartesian_prod(*[torch.arange(-searchRadius, searchRadius+1, device = queryPositions.device) for _ in range(domainDescription.dim)]).to(torch.int32)
             if len(offsets.shape) == 1:
                 offsets = offsets.unsqueeze(1)
-            # print('Offsets to iterate over: ', offsets.shape, numOffsets, offsets)
             # pad to always have the same dimension for the kernel
-            # offsets = torch.cat((offsets, torch.zeros(numOffsets, 3 - domainDescription.dim, dtype=torch.int32, device=offsets.device)), dim = 1)
             paddedOffsets = torch.zeros((numOffsets, 3), dtype=torch.int32, device=offsets.device)
             paddedOffsets[:,:offsets.shape[1]] = offsets
             offsets = paddedOffsets
-            # print('Offsets to iterate over: ', offsets.shape, numOffsets, offsets)
             D = domainDescription.dim
 
         hashMap = CompactHashMap(

@@ -9,22 +9,19 @@ def computeGridSupport(supportsX, supportsY, scheme: SupportScheme):
     # can exist; ordinary nonempty support semantics stay unchanged.
     def maximum(supports):
         return supports.max() if supports.numel() else supports.new_zeros(())
-    # print(f'SupportsX: {supportsX}')
-    # print(f'SupportsY: {supportsY}')
     if scheme == SupportScheme.Gather:  # gather
         return maximum(supportsX)
     elif scheme == SupportScheme.Scatter:  # scatter
         return maximum(supportsY)
-    elif scheme == SupportScheme.MeanSymmetric: # partialSymmetric
+    elif scheme == SupportScheme.MeanSymmetric:
         # Query/reference populations need not match; bound every cross pair.
         return (maximum(supportsX) + maximum(supportsY)) / 2
-    # torch.maximum, not Python max(): the latter compares two device tensors
-    # on the host (a sync); the value is the same either way
-    elif scheme == SupportScheme.KernelMeanSymmetric:  # symmetric
-        return torch.maximum(maximum(supportsX), maximum(supportsY))
-    elif scheme == SupportScheme.SuperSymmetric:  # superSymmetric
-        return torch.maximum(maximum(supportsX), maximum(supportsY))
-    elif scheme == SupportScheme.PartialSymmetric:  # partialSymmetric
+    elif scheme in (
+        SupportScheme.KernelMeanSymmetric,
+        SupportScheme.SuperSymmetric,
+        SupportScheme.PartialSymmetric,
+    ):
+        # Compare the two tensor bounds on the device without a host readback.
         return torch.maximum(maximum(supportsX), maximum(supportsY))
     else:
         raise ValueError('Invalid scheme value. Must be a valid SupportScheme. Value is {}'.format(scheme))
@@ -64,7 +61,6 @@ def compute_h(qMin, qMax, referenceSupport):
     qExtent = qMax - qMin
     qCells = qExtent / referenceSupport
     qfCells = torch.floor(qCells)
-    # numCells = torch.where( qCells - qfCells < 1e-4, qfCells, qfCells+1)
     # Ensure every dimension has at least one cell to avoid inf h and invalid indexing.
     numCells = torch.clamp(qfCells, min=1)
     h = qExtent / (numCells)

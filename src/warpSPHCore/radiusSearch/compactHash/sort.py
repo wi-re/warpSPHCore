@@ -22,14 +22,8 @@ def sortReferenceParticles(referenceParticles, referenceSupport, domainMin, doma
         domainMax: The maximum value of the domain.
         hCell (scalar_t): The computed h value for the cells.
     """
-    # with record_function("neighborSearch - sortReferenceParticles"): 
-    # with record_function("neighborSearch - sortReferenceParticles[index Calculation]"): 
     hCell = compute_h(domainMin, domainMax, referenceSupport)
     qExtent = domainMax - domainMin
-    # print('Domain Min:', domainMin, 'dtype:', domainMin.dtype)
-    # print('Domain Max:', domainMax, 'dtype:', domainMax.dtype)
-    # print('Reference Support:', referenceSupport, 'dtype:', referenceSupport.dtype)
-    # print('Computed hCell:', hCell, 'dtype:', hCell.dtype)
 
     rawCellCount = qExtent / hCell
     # Periodic axes should not create an extra trailing cell from ceil();
@@ -48,8 +42,6 @@ def sortReferenceParticles(referenceParticles, referenceSupport, domainMin, doma
     indices = torch.minimum(torch.maximum(indices, torch.zeros_like(indices)), maxIndex)
     
     
-    # print('Cell count:', cellCount, 'Cell size:', hCell, 'Domain extent:', qExtent)
-    # print('indices:', indices.contiguous())
     if OPERATORS == 'native':
         from ...native._build import build
         linearIndices = torch.empty(len(indices), device=indices.device, dtype=torch.int64)
@@ -74,13 +66,9 @@ def sortReferenceParticles(referenceParticles, referenceSupport, domainMin, doma
             device=warp_indices.device,
             stream=wp.stream_from_torch(torch.cuda.current_stream(torchDevice)) if torchDevice.type == 'cuda' else None,
         )
-        # linearIndices = linearIndexing(indices, cellCount)
-    # with record_function("neighborSearch - sortReferenceParticles[argsort]"): 
     sortingIndices = torch.argsort(linearIndices, stable=True)   # ties keep particle order: a reproducible CSR order
-    # with record_function("neighborSearch - sortReferenceParticles[resort]"): 
     sortedLinearIndices = linearIndices[sortingIndices]
     # hCell stays a device tensor: the caller reads it back together with
     # the other grid scalars in one transfer (buildCompactHashMap)
     return sortedLinearIndices, sortingIndices, \
             cellCount, domainMin, domainMax, hCell
-            
