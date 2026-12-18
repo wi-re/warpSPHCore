@@ -7,16 +7,10 @@ from ..enumTypes import *
 from ..dataTypes import *
 from .compactHash.indexing import getLinearIndex64
 from .compactHash.wp_hashCells import hashGridVec3i
+from .compactHash.wp_index import wrapCellComponentPeriodic
 from warp.types import vector, matrix
 from typing import Any
 
-
-@wp.func
-def wrapCellComponentPeriodic(cell: wp.int32, numCell: wp.int32) -> wp.int32:
-    # Wrap integer cell indices for periodic domains, even if they are more than one box out-of-range.
-    if numCell <= 0:
-        return wp.int32(0)
-    return cell - wp.int32(wp.floor(scalar_t(cell) / scalar_t(numCell))) * numCell
 
 @wp.func
 def iterateCell(
