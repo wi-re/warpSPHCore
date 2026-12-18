@@ -35,10 +35,7 @@ __all__ += _CRK_EXPORTS + _LINALG_EXPORTS + _RENORM_EXPORTS + _PINV_EXPORTS + _P
 
 
 def __getattr__(name):
-    if name in _CRK_EXPORTS:
-        from importlib import import_module
-        return getattr(import_module('..crk.native', __name__), name)
-    for exports, module in ((_LINALG_EXPORTS, '..linalg'),
+    for exports, module in ((_CRK_EXPORTS, '..crk.native'), (_LINALG_EXPORTS, '..linalg'),
                             (_RENORM_EXPORTS, '..renorm'), (_PINV_EXPORTS, '..pinv'),
                             (_POLY_EXPORTS, '..polyfit'), (_METADATA_EXPORTS, '..autograd')):
         if name in exports:
@@ -50,8 +47,7 @@ from ._topology import CSRTopology
 from ._field import linearizeFields, FieldLinearization, FieldCotangents
 __all__ += ['CSRTopology', 'linearizeFields', 'FieldLinearization', 'FieldCotangents']
 
-from ..radiusSearch.native import (buildVerletList, filterVerletList, verletStaleFlag,
-                                  verletUsage, verletValidityMetrics, deferVerletChecks)
+from ..radiusSearch.native import verletValidityMetrics
 __all__ += ["buildVerletList", "filterVerletList", "verletStaleFlag", "verletUsage",
             "verletValidityMetrics", "deferVerletChecks"]
 
