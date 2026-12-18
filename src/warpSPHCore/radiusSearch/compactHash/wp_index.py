@@ -23,10 +23,13 @@ def clampCellIndex(cellIndex: wp.vec3i, numCells: wp.array(dtype=wp.int32), D: i
     
 @wp.func
 def wrapCellComponentPeriodic(cell: wp.int32, numCell: wp.int32) -> wp.int32:
-    # Wrap integer cell indices for periodic domains, even if they are more than one box out-of-range.
+    # Integer remainder preserves all int32 indices independently of scalar precision.
     if numCell <= 0:
         return wp.int32(0)
-    return cell - wp.int32(wp.floor(scalar_t(cell) / scalar_t(numCell))) * numCell
+    wrapped = cell % numCell
+    if wrapped < 0:
+        wrapped += numCell
+    return wrapped
 
 
 @wp.kernel

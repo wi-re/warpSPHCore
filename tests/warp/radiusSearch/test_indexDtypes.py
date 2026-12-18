@@ -9,7 +9,7 @@ from warpSPHCore.type_config import (index_t, offset_t, get_torch_precision,
     get_torch_index_dtype, get_torch_offset_dtype, get_type_config)
 from warpSPHCore.radiusSearch.csr import (buildCSROffsets, validateEdgeCount,
     validateEdgeCapacity, validateParticleCounts, WARP_ARRAY_MAX)
-from warpSPHCore.radiusSearch.grid_util import laneSubRange
+from warpSPHCore.radiusSearch.grid_util import laneSubRange, wrapCellComponentPeriodic
 from warpSPHCore.radiusSearch.compactHash import buildCompactHashMap
 from warpSPHCore.radiusSearch.compactHash.search import radiusSearchOnCompactHashMap
 from warpSPHCore.radiusSearch.small.wp_radius_small import warp_radius_search_small
@@ -62,6 +62,35 @@ def test_allocation_and_population_bounds_without_allocation():
     validateEdgeCapacity(0,0)
     with pytest.raises(ValueError):validateEdgeCapacity(2,1)
     with pytest.raises(OverflowError,match='Warp flat-array'):validateEdgeCapacity(2**31-1,2**31)
+
+
+@wp.kernel
+def wrappedCellIndices(
+    indices: wp.array(dtype=wp.int32),
+    counts: wp.array(dtype=wp.int32),
+    wrapped: wp.array(dtype=wp.int32),
+):
+    i = wp.tid()
+    wrapped[i] = wrapCellComponentPeriodic(indices[i], counts[i])
+
+
+def test_periodic_cell_wrapping_preserves_int32_indices(device):
+    pairs = [
+        (-1, 7), (7, 7), (-8_155, 7), (8_155, 7),
+        (-2**24 - 1, 7), (2**24 + 1, 7),
+        (-2**31, 1), (-2**31, 3), (-2**31, 2**31 - 1),
+        (2**31 - 1, 3), (2**31 - 1, 2**31 - 1),
+        (-2**31, -1), (2**31 - 1, 0),
+    ]
+    indices, counts = zip(*pairs)
+    warp_device = str(device)
+    cell_indices = wp.array(indices, dtype=wp.int32, device=warp_device)
+    cell_counts = wp.array(counts, dtype=wp.int32, device=warp_device)
+    wrapped = wp.empty(len(pairs), dtype=wp.int32, device=warp_device)
+    wp.launch(wrappedCellIndices, len(pairs), inputs=[cell_indices, cell_counts],
+              outputs=[wrapped], device=warp_device)
+    expected = [index % count if count > 0 else 0 for index, count in pairs]
+    assert wrapped.numpy().tolist() == expected
 
 
 @wp.kernel
