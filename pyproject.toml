@@ -53,6 +53,7 @@ minimum-version = "build-system.requires"
 wheel.packages = ["src/warpSPHCore"]
 wheel.py-api = "py3"
 wheel.platlib = false
+sdist.exclude = [".claude/**", ".github/**", "AGENTS.md", "warp_float32_binop_constants.md"]
 sdist.include = ["CMakeLists.txt", "cmake/**", "scripts/packaging/*.py", "scripts/examples/standalone/**", "tests/native/cpp/*.h", "tests/native/cpp/*.cpp", "tests/native/cpp/*.cu"]
 
 [tool.pytest.ini_options]

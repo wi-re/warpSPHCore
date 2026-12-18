@@ -118,6 +118,7 @@ jobs:
           artifacts="$RUNNER_TEMP/warpsphcore-package"
           mkdir -p "$artifacts/source"
           python -m build --sdist --outdir "$artifacts/sdist"
+          python scripts/packaging/check_sdist.py "$artifacts/sdist/"*.tar.gz
           tar -xzf "$artifacts/sdist/"*.tar.gz -C "$artifacts/source" --strip-components=1
           cd "$artifacts/source"
           python -m build --wheel --outdir "$artifacts/source-wheel"
