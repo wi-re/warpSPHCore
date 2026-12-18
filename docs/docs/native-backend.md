@@ -107,16 +107,9 @@ under this selection. First-order Torch AD and `native.linearizeFields` retain
 their separately qualified scope.
 Full native frontend CUDA graph execution is not qualified.
 
-Run complete warmed-step comparisons from the warpSPH solver checkout. Its
-`benchmarks/performance/SIMULATIONS.md` gives paired Warp/native commands,
-fixed-timestep qualification and accepted-state comparison. Read the guide at
-the transfer revision from a checkout that contains it.
-
-```sh
-git -C ../warpSPH show dcc202e37ab784338e2c9154e2ed1dddbbe52abd:benchmarks/performance/SIMULATIONS.md
-```
-
-Core retains the operator and chunk diagnostics.
+Core retains the operator and chunk diagnostics. The candidate paired
+frontend driver and comparison are retained for
+[frontend workload review](development-artifacts.md#frontend-workload-review).
 
 ### Building native wheels
 
@@ -1181,26 +1174,24 @@ for reproducing historical runs.
 
 ### Full simulation stage profiling
 
-The `--stage-profile` option in the solver's `benchmarks/performance/bench_simulations.py`
-uses the frontend's numbered gates and actual Warp/native dispatch to partition
-complete step time. Its renderer keeps mixed CRK stages explicit and shows
-ordinary timings beside the instrumented costs. See the
+The historical
 [stage attribution report](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_frontend_stages_2026_11_03.md)
-for scope, raw evidence and reproduction.
+describes numbered frontend gates, actual Warp/native dispatch, and separate
+uninstrumented timing controls. It includes the source pins and replay
+commands. The candidate stage recorder is retained for
+[frontend workload review](development-artifacts.md#frontend-workload-review).
 
-The solver benchmark supports 1D/2D/3D `--case sedov`. Record `--kernel` explicitly
-when comparing it with a physical matrix (the benchmark default remains
-`Wendland4`). `--ambient-energy` selects Sedov's initial uniform specific
-internal energy; omitting it retains the case default. For the warm-background
-matrix use `--kernel B7 --ambient-energy 1e-8`. This is an initial-condition
-choice, not a thermal floor. Use matched accepted clocks and separate ordinary,
-isolated-call and stage-profile processes, as for the periodic cases.
-Fixed-step runs record an accepted-clock qualification: an integrator's safety
-clamp can shorten a requested timestep even with adaptive stepping disabled.
-Such windows retain their raw timings but are marked unqualified. Check physical
-health and matched clocks between backends before reporting a speed ratio.
-Saved states use ascending UID order; separate live storage-order hashes expose
-permutations rather than treating sorted exports as proof of storage order.
+The historical Sedov recipe in Core `6573d52` uses
+`--kernel B7 --ambient-energy 1e-8` for the warm-background case. The energy
+value sets the initial uniform specific internal energy. Omitting it uses
+the case default.
+
+For matched simulation comparisons, record the kernel and initial conditions.
+Compare accepted step clocks and physical outputs before reporting a speed
+ratio. An integrator's safety clamp can shorten a requested fixed timestep.
+Use separate processes for ordinary timing, isolated-call profiling and stage
+profiling. A live storage-order hash can detect permutations in data saved
+in ascending UID order.
 
 ### Native dense helpers and solvers
 

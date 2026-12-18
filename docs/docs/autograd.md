@@ -403,10 +403,8 @@ the one sync in the whole machinery is `jvp()`'s batched liveness mask,
 and only when forward-mode AD is actually in use. This is a standing
 invariant with a census, not a hope:
 `tests/warp/operations/test_no_host_sync.py` counts operator readbacks.
-The solver-wide Python readback census and its `--filter` option live in
-`benchmarks/performance/count_host_syncs.py` in the local solver checkout
-at revision `dcc202e37ab784338e2c9154e2ed1dddbbe52abd`. See the solver's
-`benchmarks/performance/LANES.md` for replay commands. The historical
+The historical Python readback census and its `--filter` option are available
+in Core `6573d52` at `scripts/benchmarks/count_host_syncs.py`. The historical
 before/after audit remains in `docs/regression/`, including the
 [renormalization](renorm) fallback. New detailed records use the
 [external development archive](development-artifacts.md).

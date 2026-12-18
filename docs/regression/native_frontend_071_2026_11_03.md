@@ -239,9 +239,8 @@ The compiled numerical source is unchanged; focused import, dispatch, AD and
 upstream ownership checks suffice without rerunning the entire kernel matrix.
 
 Run these historical commands from Core `58556c3768ec0aeb373fbf8352c92ce3521a543e`
-with the paired roots on `PYTHONPATH`. The maintained commands are in the
-warpSPH solver checkout at `dcc202e37ab784338e2c9154e2ed1dddbbe52abd` in
-`benchmarks/performance/SIMULATIONS.md`.
+with the paired roots on `PYTHONPATH`. The candidate full-step tools are
+retained for [frontend workload review](../docs/development-artifacts.md#frontend-workload-review).
 
 ```bash
 python scripts/benchmarks/bench_simulations.py --operators native \

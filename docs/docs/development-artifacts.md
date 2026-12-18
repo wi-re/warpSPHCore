@@ -155,12 +155,19 @@ documentation artifact. Its small figures and example dataset intentionally
 remain in `docs/docs/assets/reconstruction/`, and its regeneration command
 continues to update those public assets.
 
-## Frontend search studies
+## Frontend workload review
 
-The frontend search comparison and its renderer live in the local solver
-checkout at revision `dcc202e37ab784338e2c9154e2ed1dddbbe52abd`. From that checkout, see
-`benchmarks/performance/SEARCH.md` for the bounded comparison and figure
-commands. The original Core scripts are preserved at `6573d52`.
+The full-step driver and comparison, stage recorder and its test, and the
+frontend search benchmark, analyzer, and source resolver are pending review
+in the frontend cleanup. The seven candidates from solver snapshot
+`dcc202e37ab784338e2c9154e2ed1dddbbe52abd` are kept at
+`$WARPSPH_DEVELOPMENT_ROOT/core/archives/frontend-ownership-review/`.
+Ordinary Core tests, builds, and documentation remain independent of that
+folder and the solver snapshot.
+
+The legacy readback census, workload profiler, wave lane tools, simulation
+renderers, and original Core search scripts are preserved in Git at
+Core `6573d52`.
 
 The October 2026 TC10 sloshing campaign is historical. Its recorded wall
 and ghost geometry fails the current solver's `ghostOffsets` check before

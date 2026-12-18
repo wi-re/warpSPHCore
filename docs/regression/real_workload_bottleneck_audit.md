@@ -1,13 +1,11 @@
 # Step H: real-workload bottleneck audit
 
-The current workload attribution and readback census are maintained by the
-local solver checkout at revision `dcc202e37ab784338e2c9154e2ed1dddbbe52abd`. See
-`benchmarks/performance/LANES.md` there. The Core source is pinned at
-`6573d52` under `scripts/benchmarks/`. The command paths below record the
-original audit layout.
+For historical replay of the workload attribution and readback census, use
+Core `6573d52`, where both scripts are under `scripts/benchmarks/`. The
+commands below use that checkout.
 
 **Date:** 2026-08-17. **Deliverable for** `warpier_fields.md` Step H.
-**Harness:** `scripts/bench_real_workload.py` (added by this step -- see
+**Harness:** `scripts/benchmarks/bench_real_workload.py` (added by this step -- see
 [Re-running with other scenarios](#re-running-with-other-scenarios), and note that the
 bottleneck is strongly scenario-dependent).
 **Machine:** RTX PRO 6000 Blackwell (96 GB), warp 1.16.0, torch 2.13.0+cu130, float32.
@@ -176,13 +174,13 @@ which is exactly why this is a harness rather than a one-off script.
 
 ```bash
 # the audit's own sweep, and the two comparisons that interpret it
-python scripts/bench_real_workload.py --nx 39 64 128 229 384
-python scripts/bench_real_workload.py --nx 39 64 128 229 384 --no-forcing
-python scripts/bench_real_workload.py --nx 39 128 229 384 --hatches
+python scripts/benchmarks/bench_real_workload.py --nx 39 64 128 229 384
+python scripts/benchmarks/bench_real_workload.py --nx 39 64 128 229 384 --no-forcing
+python scripts/benchmarks/bench_real_workload.py --nx 39 128 229 384 --hatches
 
 # what cases exist; and the raw profiler event names behind the buckets
-python scripts/bench_real_workload.py --listCases
-python scripts/bench_real_workload.py --dump 128 --top 40
+python scripts/benchmarks/bench_real_workload.py --listCases
+python scripts/benchmarks/bench_real_workload.py --dump 128 --top 40
 ```
 
 | flag | effect |
@@ -327,15 +325,15 @@ steady-state steps, that is wrong on both counts:
 
 Profiler region attribution turned out to be misleading here too: it put 15
 readbacks/step in "the Verlet validity check", which read as *the rebuild decision*. Counting
-in Python instead -- `scripts/count_host_syncs.py`, which wraps `Tensor.item` / `__bool__` /
+in Python instead -- `scripts/benchmarks/count_host_syncs.py`, which wraps `Tensor.item` / `__bool__` /
 `tolist` / `numpy` and records the calling site -- showed the decision is only 2.9/step and the
 real cost was `_minimum_image_delta`, nested inside the same region, at 11.5/step. **Census
 total: 39.1 host readbacks per step** at 19,044 particles (the earlier profiler figure of 49
 double-counted `aten::item` against its inner `aten::_local_scalar_dense`).
 
 ```bash
-python scripts/count_host_syncs.py --nx 128 --steps 5          # every site, per step
-python scripts/count_host_syncs.py --filter warpSPHCore        # only this repo's
+python scripts/benchmarks/count_host_syncs.py --nx 128 --steps 5          # every site, per step
+python scripts/benchmarks/count_host_syncs.py --filter warpSPHCore        # only this repo's
 ```
 
 Two of them were core, and both are now fixed:

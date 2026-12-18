@@ -136,8 +136,8 @@ partitions and dispatch counts are under `results/*-stages/stage-timing.json`.
 Use the pinned Core and paired solver source roots and the prebuilt native CUDA
 library described in the integration report. Each run uses a fresh process.
 Run these historical commands from Core `58a1062982386d117df1821c403ed36235452d19`.
-The maintained commands are in the warpSPH solver checkout at
-`dcc202e37ab784338e2c9154e2ed1dddbbe52abd` in `benchmarks/performance/SIMULATIONS.md`.
+The candidate stage tools are retained for
+[frontend workload review](../docs/development-artifacts.md#frontend-workload-review).
 
 ```bash
 python scripts/benchmarks/bench_simulations.py \
