@@ -30,3 +30,22 @@ Use the installed kernels and the [kernel audit](../scripts/kernels/README.md)
 when checking a reference paper. Record discrepancies and the exact source
 revision before changing kernel data. Save new results under the shared
 [development workspace](../docs/docs/development-artifacts.md).
+
+## Frozen records
+
+The original Dehnen–Aly report and phase 5 stability log, plus the convergence
+harness reports and findings, are preserved by original Core path under
+`$WARPSPH_DEVELOPMENT_ROOT/core/experiments/repository-cleanup/20261218-reduction-r1/originals/`.
+They can also be read from the pre-transfer Core revision. For example, from
+a Core checkout that contains that revision:
+
+```bash
+git show febf48a1f3073458a122512c1efb4fbf58bd1ae2:higherOrderSPH/dehnen2012_convergence-without-pairing-instability/REPORT.md
+git show febf48a1f3073458a122512c1efb4fbf58bd1ae2:higherOrderSPH/harness/FINDINGS.md
+```
+
+The static Dehnen–Aly results cover the kernel, Fourier, density and linear
+stability checks. The historical cubic long-wave discrepancy came from a
+phase reference using raw wrapped coordinates. The phase 5 log records the
+correction. Use the [convergence harness](harness/README.md) for maintained
+comparisons and the research launcher for new campaign runs.

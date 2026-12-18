@@ -1,11 +1,17 @@
 # Convergence harness
 
 The [higher-order study](../README.md) uses this harness for static,
-frozen-particle and PDE comparisons. [REPORT.md](REPORT.md) and
-[FINDINGS.md](FINDINGS.md) preserve the frozen standard SPH, CRKSPH and
-Bonet–Lok baselines. Add comparison modes without rebaselining the original
-results. If a fixture or harness rule changes, record a new baseline version
-and rerun the affected comparisons.
+frozen-particle and PDE comparisons. `REPORT.md` and `FINDINGS.md` in the
+[frozen records](../README.md#frozen-records) preserve the standard SPH, CRKSPH
+and Bonet–Lok comparison baselines. In those FP64 jittered patch tests,
+CRK reproduced constant and linear values and linear gradients to roundoff,
+including the open-boundary band. Bonet–Lok reproduced linear gradients.
+Randles–Libersky value renormalization reproduced constants. At fixed
+support-to-spacing ratio the standard interpolation kept its lattice bias,
+and the Brookshaw Laplacian pointwise error was dominated by particle-scale
+noise. The frozen TGV probe measures the sensitivity to particle disorder
+using the retained fixtures. Record a new baseline version if a fixture
+or harness rule changes, and rerun the affected comparisons.
 
 Set `--out` on the baseline, disorder, frozen and PDE drivers to select a
 temporary directory for smoke checks or a new run in the
@@ -26,7 +32,6 @@ The RKPM smoke checks write no report. The PDE driver imports the optional
 | `conditioning.py` | renorm condition numbers from the shipped eigenvalues, identity-fallback row detection (pure torch) |
 | `report.py` | standardized CSV / markdown / log-log plot output |
 | `run_baseline.py` | sweep driver: suites `patch`, `resolve-open`, `resolve-periodic`, `smoothing`, `conditioning`; writes `results/`, `figures/`, `REPORT.md`; `--smoke` is the CI matrix |
-| `FINDINGS.md` | curated interpretation of the baseline report (the frozen "before column") |
 
 ```
 python run_baseline.py --smoke     # float64, minimal matrix, external verdict

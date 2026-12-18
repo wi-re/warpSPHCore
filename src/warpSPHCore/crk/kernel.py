@@ -33,7 +33,7 @@ def correctGradientCRK(
     # with matmul(wp.transpose(gradBi), x_ij) under the opposite layout
     # assumption. gradBi is not symmetric on disordered/boundary particles, so
     # that broke CRK's exact linear-gradient reproduction (flat ~1e-3 error in
-    # the higher-order harness, higherOrderSPH/harness/FINDINGS.md section 1);
+    # the higher-order harness, archived FINDINGS.md §1 via higherOrderSPH/README.md);
     # with gradBi @ x_ij it is exact to ~1e-15 again.
     product = matmul(gradBi, x_ij)
     term4 = factor * product

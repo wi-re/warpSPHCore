@@ -350,8 +350,8 @@ def write_report(path: Path, patch_rows: list[Row],
         lines.append("")
 
     add(f"## {sec}. Findings\n")
-    add("Curated interpretation of the tables above (regenerated reports "
-        "do not carry the curation): see [`FINDINGS.md`](FINDINGS.md).\n")
+    add("The historical baseline interpretation is available from the Core "
+        "Git revision `febf48a1f3073458a122512c1efb4fbf58bd1ae2:higherOrderSPH/harness/FINDINGS.md`.\n")
 
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(lines))
