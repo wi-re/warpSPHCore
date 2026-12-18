@@ -187,11 +187,7 @@ def computeCovariance_Kernel(
         kernelProperties,
         # The parameters above are default parameters and shold not be changed
 
-        # zero_like_warp on the *array itself* only has overloads up to a 3x3 matrix
-        # (see wp_util.py) -- harmless here since a covariance matrix is always DxD for
-        # D<=3, but indexing into the array first matches the pattern every other
-        # operator's kernel uses (see warpier_core.md's "Landing Gradient" section) so
-        # this stays correct if that ever changes.
+        # Use the matrix value overload in math/wp_zero.py for the zero.
         zero_like_warp(outputValues[i]),
         0,
     )

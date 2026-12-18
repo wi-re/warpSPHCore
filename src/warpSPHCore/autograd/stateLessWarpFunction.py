@@ -17,7 +17,6 @@ class WarpFunctionWrapper(torch.autograd.Function):
 
     @staticmethod
     def _forward(ctx, function, *args):
-        # with record_function(f"Warp Function Foward"):
         """
         Forward pass that executes the given Warp function and saves necessary context for backward.
         

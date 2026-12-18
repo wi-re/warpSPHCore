@@ -74,7 +74,6 @@ class StateAwareWarpFunction(torch.autograd.Function):
 
     @staticmethod
     def _forward(ctx, jvp_fn, build_fn, launcher, kernel, output_shape, output_dtype, *flat_tensors):
-        # with record_function(f"Warp Function State Aware Forward"):
         ctx.jvp_fn = jvp_fn
         ctx.build_fn = build_fn
         ctx.launcher = launcher

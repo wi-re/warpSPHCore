@@ -9,15 +9,7 @@ from .arg_extract import extractStateInfo
 
 
 def _isInertTensor(t: torch.Tensor) -> bool:
-    """warpier_jvp_dual_argument_pruning_plan.md Phase 1/2 spike: True iff
-    *t* carries no forward-mode tangent right now (``unpack_dual`` -- pure
-    metadata inspection, no GPU sync, ~15-100x cheaper than the
-    ``.abs().max()>0`` sync ``hasLiveTangent`` needs) and is not
-    ``requires_grad`` -- i.e. this specific call has no gradient information
-    to push through *t* in either direction, forward or reverse. A per-call,
-    per-tensor runtime fact, never a static per-field schema (the "constant()
-    means never-differentiable" direction was proposed and explicitly
-    rejected -- see the plan)."""
+    """Whether this call tracks neither a forward tangent nor reverse gradients."""
     _, tangent = fwAD.unpack_dual(t)
     return tangent is None and not t.requires_grad
 
@@ -51,25 +43,11 @@ def _launch(
     lanes: Optional[int] = None,
     blockDim: Optional[int] = None,
 ):
-    """Shared engine behind both ``warpWrapper2`` (the untyped, positional
-    legacy entry point) and ``launchOperator`` (Step I, ``operator_spec.py``
-    -- the declared-ABI entry point that resolves an ``OperatorSpec`` /
-    ``SPHContext`` into exactly this call shape). Extracted so the two
-    surfaces cannot drift: same struct assembly, same autograd bridge, same
-    behaviour, differing only in how a caller arrives at these arguments.
-    See warpier_fields.md Section 8 / Step I.
+    """Assemble and launch either a positional or a declared Warp operator.
 
-    ``jvp_fn`` (warpier_unified_operator_wrapper_plan.md): an already-built
-    ``StateAwareWarpFunction.jvp()`` delegate, or ``None``.
-    ``launchOperator`` builds this (``_build_geometry_jvp_fn``, Phase 2 --
-    supersedes Phase 1's flat-position-only value-tangent closure, which
-    delegated to ``warpOperationJVP``'s own value-tangent fallback path
-    anyway) from ``OperatorSpec.jvp`` and this call's ``SPHContext`` before
-    calling ``_launch``; it needs no further translation here since it is
-    built with the flat-tensor layout *this* call will produce already in
-    mind. ``None`` (the default, and always for ``warpWrapper2``, which has
-    no ``OperatorSpec``) means no JVP support: passed straight through to
-    ``StateAwareWarpFunction.apply``, unaffected.
+    `warpWrapper2` supplies the positional ABI. `launchOperator` resolves
+    its `OperatorSpec` and `SPHContext` into the same ABI. When specified,
+    `jvp_fn` is already adapted to the flattened arguments of this call.
     """
     with record_function("warpWrapper2 [WW2]"):
         # --- extract state tensors and the struct-building closure ---
@@ -96,20 +74,10 @@ def _launch(
         flat_tensors = flat_state_tensors + add_tensors
         n_total = len(flat_tensors)
 
-        # --- prune inert real Tensors out of apply()'s tracked-argument list
-        # (warpier_jvp_dual_argument_pruning_plan.md). Once ANY argument to a
-        # torch.autograd.Function.apply() call is a dual tensor, torch's
-        # forward-mode-AD dispatch synthesizes a fresh zero-filled tangent
-        # for every OTHER real-Tensor argument in that same call -- the
-        # dominant remaining jvp/fd overhead after this plan's Fixes 1+2. A
-        # tensor that is neither dual nor requires_grad right now carries no
-        # gradient information for this call in either direction, so it
-        # never needs to reach StateAwareWarpFunction.apply() as a tracked
-        # positional Tensor at all: convert it to its wp.array view here,
-        # outside that boundary, and merge it back into the full-length
-        # argument list inside build_fn/the jvp_fn wrapper below. Field
-        # entries (not torch.Tensor) already bypass synthesis today and are
-        # left exactly where they were -- this only prunes real Tensors.
+        # Forward AD synthesizes zero directions for inactive Tensor arguments
+        # passed to apply(). Convert inert tensors outside that boundary, then
+        # restore their positions in the launcher and JVP delegate. Field
+        # placeholders already bypass Tensor direction synthesis.
         tracked_positions = []
         precomputed_wa = {}
         for i, t in enumerate(flat_tensors):

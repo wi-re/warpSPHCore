@@ -15,18 +15,6 @@ else:
         'resolveNormalization',
     ])
 
-    # These should not be used directly thus they are not exported by default
-    # from .eval_kernel import *
-    # __all__.extend([
-    #     'eval_k',
-    #     'eval_dkdq',
-    #     'eval_d2kdq2',
-    #     'eval_d3kdq3',
-    #     'eval_C_d',
-    #     'eval_kernelScale',
-    #     'eval_packing',
-    # ])
-
     from .gradH import sphKernelDkDh, sphGradientDkDh
     from .laplacian import sphKernelLaplacian
     from .hessian import sphKernelHessian

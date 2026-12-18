@@ -1,10 +1,8 @@
 
 import warp as wp
 from warp.types import vector, matrix
-# from wp_tensor import tensor
 from typing import Any
 import torch
-# from .wp_autograd import *
 
 from warpSPHCore.dataTypes import *
 from warpSPHCore.math import *

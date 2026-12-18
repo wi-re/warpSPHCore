@@ -207,12 +207,8 @@ def computeSPHGradientTensor_Kernel(
         numDims, flatInputShape, flatOutputShape,
         queryValues, referenceValues,
 
-        # zero_like_warp on the *array itself* only has overloads for output
-        # lengths 1-3 (see wp_util.py) and silently falls back to a broken
-        # generic `type(array)()` for anything longer -- vector/matrix-valued
-        # fields flatten to longer outputs than that. Index into the array
-        # first so this generalizes to any flatOutputShape, matching the
-        # pattern the previous (adjacency-only) kernel used.
+        # Use the value overload in math/wp_zero.py so the zero has the
+        # output's shape, including flat fields wider than the array overloads.
         zero_like_warp(outputValues[i]),
     )
 

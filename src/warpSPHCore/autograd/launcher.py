@@ -48,7 +48,6 @@ def _allocate_output(shape, dtype, device, requires_grad):
 def launch_kernel(kernel, output_shape, output_dtype, *args, numThreads=None, lanes=None, blockDim=None):
     # `lanes` (autograd/lanes.py): launch a tiled kernel as dim=[N, lanes],
     # block_dim=lanes -- `lanes` cooperating threads per query particle.
-    # with record_function(f"Warp Kernel Launch"):
     inputs = list(args)
 
     # Single-pass scan to discover grad requirement and target device source.
@@ -70,7 +69,6 @@ def launch_kernel(kernel, output_shape, output_dtype, *args, numThreads=None, la
             device = domainInput.domainMin.device
         else:
             raise ValueError("At least one input must be a torch.Tensor or a domainData struct to determine the device for the output.")
-        # raise ValueError("At least one input must be a torch.Tensor to determine the device for the output.")
     else:
         device = firstTensorInput.device
 

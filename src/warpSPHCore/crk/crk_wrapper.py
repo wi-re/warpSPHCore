@@ -10,7 +10,6 @@ from .crk_moments import _computeCRKMoments_stateBackend
 from .crk_moments_jvp import computeCRKMomentsGeometryJVP
 import warp as wp
 from warp.types import vector, matrix
-# from wp_tensor import tensor
 from typing import Any, Union
 import torch
 from warpSPHCore.autograd import *
