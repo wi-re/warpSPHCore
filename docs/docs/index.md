@@ -95,20 +95,19 @@ follows a fixed structure:
 5. **Tests** — the files under `tests/warp/operations/` that pin each claim,
    so a reader can verify a statement by running it.
 
-Design decisions, derivations, and the history of each piece — all done and
-closed, kept for the "why is this shaped this way" record — live in
-`docs/historic_plans/`:
-[`warpier_core.md`](https://github.com/wi-re/warpSPHCore/blob/main/docs/historic_plans/warpier_core.md)
-(structured-kernel ABI and call graph),
-[`warpier_adjoint.md`](https://github.com/wi-re/warpSPHCore/blob/main/docs/historic_plans/warpier_adjoint.md)
-(JVP derivations, tier by tier), and
-[`warpier_fields.md`](https://github.com/wi-re/warpSPHCore/blob/main/docs/historic_plans/warpier_fields.md)
-(state objects, caching, the declared ABI). The higher-order study and its
-remaining comparisons are in the
-[research backlog](https://github.com/wi-re/warpSPHCore/tree/main/higherOrderSPH).
-Warp-kernel authoring gotchas that
-bit the implementations are logged in
-[`docs/lessons_learned.md`](https://github.com/wi-re/warpSPHCore/blob/main/docs/lessons_learned.md);
+## Historical architecture
+
+The published snapshots record the
+[structured kernel ABI](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_core.md),
+[JVP derivations](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_adjoint.md),
+and [field ownership and caching design](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_fields.md).
+The checkout's `docs/historic_plans/README.md` indexes all twelve plans and
+gives their exact Git retrieval command.
+The [implementation lessons](https://github.com/wi-re/warpSPHCore/blob/main/docs/lessons_learned.md)
+cover active kernel and AD-bridge maintenance constraints.
+The [higher-order research backlog](https://github.com/wi-re/warpSPHCore/tree/main/higherOrderSPH)
+records the remaining comparisons.
+
 Use the [historical regression index](development-artifacts.md#historical-regression-reports)
 for past measurement campaigns. New raw results and detailed reports use the
 [external development archive](development-artifacts.md).

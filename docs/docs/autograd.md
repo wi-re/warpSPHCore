@@ -432,9 +432,8 @@ records the before/after measurements, including the
 
 [Operator pages — the JVP formulas the bridge dispatches to](operations/density)
 · [Lattice calibration](lattice-calibration) (resolved in
-`extractStateInfo`) · `warpier_adjoint.md` (the JVP derivations) ·
-`warpier_fields.md` (the state-object design record the caching layers
-implement)
+`extractStateInfo`) · [Historical JVP derivations](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_adjoint.md)
+· [Field and cache design record](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_fields.md)
 
 ## Native search in differentiated trajectories
 

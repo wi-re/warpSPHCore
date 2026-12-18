@@ -25,8 +25,8 @@ operator to the coefficient:
 - **3D** — vector output, the standard right-hand-rule cross product
   $(\nabla W_{ij}\times\mathbf{c})$ per field block. (An earlier
   implementation negated the 3D result; the negation was confirmed to
-  be a bug and removed — see `math/wp_cross.py`'s own note and
-  `warpier_core.md`),
+  be a bug and removed. See the note in `math/wp_cross.py` and the
+  [historical Curl port](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_core.md)).
 - **1D** — the curl is identically zero; the output is a scalar.
 
 **Output shape:** 2D: `[N, 1]` (a vector field collapses to the

@@ -84,8 +84,9 @@ mirrors it).
 
 `x_{ij} = x_i - x_j` is always the periodic minimum-image distance
 (`computeDistanceVec` with the domain's periodicity); tangents use the
-plain difference $dx_i - dx_j$ (periodic-wrap discontinuity is out of
-scope for the JVPs, per `warpier_adjoint.md` Tier 2.1).
+plain difference $dx_i - dx_j$ on the selected periodic image. The JVP
+applies away from image changes. See the
+[historical Density and Interpolate JVP derivation](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_adjoint.md).
 
 Periodic pair arithmetic preserves the direct subtraction when it already lies
 in `[-L/2, L/2)`. It does not add and subtract half a box around a small
@@ -96,6 +97,14 @@ positive half-box tie maps to the negative half-box. Nonperiodic components
 remain ordinary subtraction. Native direct and prepared traversal share this
 contract; it is an arithmetic correction, so old trajectories need their pinned
 source runtime for exact replay.
+
+### Constants in Warp kernels
+
+Compute FP64 constants at module scope before casting them inside a traced
+kernel. In Warp 1.17.0, `wp.float64(5.0 / 7.0)` inside traced code first
+rounds the division to FP32. A module-level `5.0 / 7.0` or an explicit
+double-precision literal retains the intended precision.
+[Historical reproduction](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/warp_float32_binop_constants.md)
 
 ### The building blocks
 

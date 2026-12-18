@@ -306,5 +306,5 @@ integrator layer; the core operators here do not branch on them.
 ## See also
 
 [API reference](api) (every public function) · [Autodiff machinery](autograd)
-(the flat layout these objects flatten into) · `warpier_fields.md` (the
-state-object design record: ownership, caching, the declared ABI)
+(the flat layout these objects flatten into) ·
+[State ownership and caching design record](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/historic_plans/warpier_fields.md)

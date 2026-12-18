@@ -27,8 +27,8 @@ The validation logs, commands, wheel hashes and working-tree patch are under
 and the pre-sweep working copy of the plan are under
 `core/archives/repository-maintenance-20261118/`. The
 [repository plan](../../REPOSITORY_PLAN.md) owns current Core priorities.
-The operator and autodiff notes still cite the historical architecture plans
-in `docs/historic_plans/`.
+The [historical architecture index](../historic_plans/README.md) maps plan
+names cited by the operator and autodiff notes to pinned Git revisions.
 
 ## Pre-feature reliability follow-up
 
