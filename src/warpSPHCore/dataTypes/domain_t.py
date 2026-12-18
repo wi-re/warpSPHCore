@@ -3,8 +3,7 @@ from .._backend import BACKEND
 
 if BACKEND == "warp":
     import warp as wp
-    from warp.types import vector
-    from ..type_config import *
+    from ..type_config import scalar_t
 
     @wp.struct
     class domainData:

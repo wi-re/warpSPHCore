@@ -2,13 +2,12 @@ from .._models import CapacityPolicy, AdjacencyList, DEFAULT_CAPACITY
 from .._backend import BACKEND
 
 if BACKEND == "warp":
-    from .hashMap_t import CompactHashMap
     from dataclasses import dataclass
-    import torch
+
     import warp as wp
-    from typing import NamedTuple, Union, Tuple, List, Optional, Any
-    from warp.types import vector, matrix
-    from ..type_config import *
+    from warp.types import vector
+
+    from ..type_config import index_t, neighbor_count_t, offset_t, scalar_t
 
     # A dataclass to hold the adjacency list information, including the indices of the neighbors, the number of neighbors for each query point, and the edge offsets for efficient access.
     # This can be used as a coordinate formate (COO) for the adjacency list, where paddedI and paddedJ represent the row and column indices of the neighbors

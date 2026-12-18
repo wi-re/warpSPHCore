@@ -1,6 +1,6 @@
 """Shared flat-tensor adapter; all execution goes through the semantic API."""
 from __future__ import annotations
-from typing import Optional,Union
+from typing import Optional
 import torch
 from ._models import *
 from .enumTypes import *
