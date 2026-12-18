@@ -11,12 +11,10 @@ _DUMMY_TENSOR_CACHE: dict[tuple, torch.Tensor] = {}
 
 
 def ownedBackwardSeed(grad: torch.Tensor) -> torch.Tensor:
-    """Own the seed storage and use canonical strides even for empty tensors."""
-    if grad.numel() == 0:
-        # contiguous()/clone() preserve expanded zero strides for empty tensors.
-        # Warp requires the adjoint's strides to match the forward output.
-        return torch.empty_like(grad, memory_format=torch.contiguous_format)
-    return grad.contiguous().clone()
+    """Copy the cotangent to owned storage with canonical strides for Warp."""
+    # Torch treats expanded singleton and empty tensors with zero strides as
+    # contiguous. Request the layout explicitly when copying the seed.
+    return grad.clone(memory_format=torch.contiguous_format)
 
 
 def clearDummyTensorCache() -> None:
