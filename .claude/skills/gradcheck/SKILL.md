@@ -87,12 +87,15 @@ block form doesn't have this problem and is what every other operator
 already uses. If a gradcheck starts failing right after refactoring a
 branch like this into a ternary, check that first.
 
-## `repro_warp_grad_reentrancy.py` is not part of this
+## Backward reentrancy and reusable cotangents
 
-`scripts/repro/repro_warp_grad_reentrancy.py` always exits `0` and prints an
-illustrative 4-row PASS/FAIL matrix where three of the four rows are
-*expected* to fail (only the "both fixes" row should be all-PASS) -- it's a
-standing demonstration of the reentrancy bug and its fix, not a gate. Not
-included in `test_gradcheck_scripts.py` for that reason. Re-run it by hand
-if you touch `WarpFunctionWrapper.backward` / `StateAwareWarpFunction.backward`
-in `wp_autograd.py`; it should always print `PASS`/`PASS` on the last row.
+Run these checks after changing either Warp backward bridge:
+
+```bash
+python -m pytest --suite warp --device cpu tests/warp/operations/test_gradcheck_scripts.py -k twice_in_process
+python -m pytest --suite warp --device cpu tests/warp/operations/test_backward_seeds.py
+```
+
+Use `--device cuda` for the seed check on CUDA. The illustrative
+[four-way reentrancy experiment](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/repro/repro_warp_grad_reentrancy.py)
+is preserved at its historical revision.

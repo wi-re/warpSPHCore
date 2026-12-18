@@ -11,10 +11,9 @@ precision. Subprocess isolation sidesteps that entirely: each script gets
 its own fresh interpreter, exactly as if a user ran it by hand, so this file
 just shells out and checks the exit code.
 
-repro_warp_grad_reentrancy.py is deliberately not included here: it always
-exits 0 and prints a PASS/FAIL matrix for illustration (naive/bug-1-only/
-bug-2-only are *expected* to fail), so it isn't a pass/fail gate -- see its
-own docstring and warpier_core.md for when to re-run it by hand.
+`gradcheck_twice_in_process.py` exercises repeated reverse calls and view
+reuse. `test_backward_seeds.py` checks that callers can reuse explicit
+cotangents without mutation.
 """
 
 from __future__ import annotations
