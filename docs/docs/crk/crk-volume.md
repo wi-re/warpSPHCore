@@ -22,6 +22,13 @@ volume with zero tangent/adjoint on that branch. This finite sentinel means
 that no volume can be inferred from the neighborhood. It also covers empty
 reference populations; it does not assert consistency or reproduction there.
 
+For a small positive kernel sum, the reciprocal's reverse-mode product can
+overflow in FP32 before the kernel derivative is applied. For example, a Gather
+row with one Gaussian neighbor at separation $r = 0.56$ and support $H = 0.8$ has a
+finite volume and representable final gradients, but the intermediate
+reciprocal pullback exceeds the FP32 range in both Warp and native execution.
+Use FP64 for such rows.
+
 Computed with the **Gather** support scheme and the **uncorrected**
 kernel (no CRK, no renormalization, no apparent volume — the kernel's
 `correctionData` argument is present for ABI consistency but unused).

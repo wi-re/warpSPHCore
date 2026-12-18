@@ -1032,8 +1032,10 @@ reference ownership. Per-query domain-bound contributions are reduced with Torch
 No floating scatter atomics or per-edge Jacobians are used by these pair passes.
 The corrected primal operator policies remain the reference for their equations.
 
-CRK volume saves its scalar kernel sum per query for reciprocal finalization;
-consistency density saves numerator/denominator for ratio finalization. Moment
+CRK volume saves its scalar kernel sum per query for reciprocal finalization.
+Its reverse-mode product shares [Warp's FP32 range limit for small positive
+kernel sums](crk/crk-volume#equation). Consistency density saves the numerator
+and denominator for ratio finalization. Moment
 VJPs consume cotangents of the six existing moment tensors. The factor solve uses
 its existing Torch algebra and active limiter branch. Preparation shares one query
 `CSRTopology` across volume, moments and diagnostic passes, with a separate reference
