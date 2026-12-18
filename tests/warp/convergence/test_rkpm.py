@@ -248,8 +248,11 @@ def test_run_rkpm_smoke_exits_zero(device):
     rkpm1 == crk value identity."""
     import subprocess
     driver = REPO_ROOT / "higherOrderSPH" / "harness" / "run_rkpm.py"
-    proc = subprocess.run([sys.executable, str(driver), "--smoke", "--device", str(device)],
-                          capture_output=True, text=True, timeout=900)
+    # A full-sweep order selection must not narrow the fixed smoke checks.
+    proc = subprocess.run(
+        [sys.executable, str(driver), "--smoke", "--orders", "2", "--device", str(device)],
+        capture_output=True, text=True, timeout=900,
+    )
     assert proc.returncode == 0, (
         f"smoke exited {proc.returncode}\nstdout:\n{proc.stdout[-3000:]}\n"
         f"stderr:\n{proc.stderr[-3000:]}")

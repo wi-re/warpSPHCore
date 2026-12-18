@@ -79,6 +79,7 @@ def suite_cond(kernel, dim, device, orders, out_csv: Path) -> list[dict]:
 def crosscheck_p1(kernel, dim, device) -> dict:
     """rkpm1 vs crk on a jittered open set: values (must agree to round-off)
     and gradients (expected to differ at O(h) on a non-polynomial field)."""
+    register_rkpm_modes((1,))
     case = build_case(1152, dim, rb.DEFAULT_TARGET_NEIGHBORS,
                       jitter=rb.DEFAULT_JITTER, seed=42, periodic=False,
                       device=device, kernel=kernel)
@@ -142,6 +143,7 @@ def write_report(path: Path, patch_rows, orders, xattr, cond, cross, kernel,
 def run_smoke(device, kernel) -> bool:
     """CI-sized: exact degree-p reproduction (value/grad, interior+boundary)
     for p = 1, 2, 3 and the rkpm1 == crk value identity."""
+    register_rkpm_modes()
     case = build_case(288, 2, rb.DEFAULT_TARGET_NEIGHBORS,
                       jitter=rb.DEFAULT_JITTER, seed=7, periodic=False,
                       device=device, kernel=kernel)
@@ -173,7 +175,8 @@ def main(argv=None) -> int:
     ap.add_argument("--device", help="execution device (default: CUDA if available)")
     ap.add_argument("--dim", type=int, default=2, choices=(1, 2, 3))
     ap.add_argument("--kernel", default="Wendland2")
-    ap.add_argument("--orders", type=int, nargs="+", default=[1, 2, 3])
+    ap.add_argument("--orders", type=int, nargs="+", default=[1, 2, 3],
+                    help="RKPM orders for the full sweep")
     ap.add_argument("--degree-max", type=int, default=4)
     ap.add_argument("--suites", default="patch,resolve-open,resolve-periodic,"
                                         "smoothing,conditioning")
@@ -184,10 +187,10 @@ def main(argv=None) -> int:
     wp.init()
     torch.set_grad_enabled(False)
     kernel = KernelFunctions[a.kernel]
-    names = register_rkpm_modes(tuple(a.orders))
     if a.smoke:
         return 0 if run_smoke(device, kernel) else 1
 
+    names = register_rkpm_modes(tuple(a.orders))
     args = SimpleNamespace(dim=a.dim, degree_max=a.degree_max,
                            modes=list(REFERENCE_MODES) + list(names))
     out = a.out if a.out is not None else new_run_directory("rkpm")
