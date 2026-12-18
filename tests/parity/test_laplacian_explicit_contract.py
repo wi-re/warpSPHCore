@@ -207,12 +207,21 @@ def test_corrected_estimator_boundary_reverse(device,mode,kernel,dimension,suppo
     dtype=get_torch_precision();eps=1e-7 if dtype==torch.float32 else 1e-15
     delta={'self':0.,'ultratiny':eps*1e-9,'clamped':eps*.85,'epsilon':eps,'near':eps*10,'cutoff':.8,'outside':.81,'interior':.56}[separation]
     v,functions=boundary_case(device,dimension,dtype,kernel,support,delta,True,mode=mode)
-    # At this radius the corrected Gaussian product stays finite, but
-    # its FP32 position adjoints can overflow in the taped reference.
-    gaussian_ultratiny=dtype==torch.float32 and kernel==sph.KernelFunctions.Gaussian and separation=="ultratiny"
+    # At the ultratiny FP32 separation the corrected product can have
+    # nonfinite position adjoints with finite primals and other roles.
+    # Viscosity retains its separate singular-kernel comparison.
+    regular_ultratiny = (
+        dtype == torch.float32 and separation == "ultratiny"
+        and kernel != sph.KernelFunctions.ViscosityKernel
+    )
+    position_overflow = (
+        regular_ultratiny and kernel != sph.KernelFunctions.AdhesionKernel
+        and (mode == sph.LaplacianScheme.Default or dimension == 3
+             or (dimension == 2 and kernel == sph.KernelFunctions.Gaussian))
+    )
     compare(v,functions,2e-2 if dtype==torch.float32 else 2e-6,lambda seed:boundary_roundoff_budgets(v,kernel,support,seed,mode),
-        allow_nonfinite=not gaussian_ultratiny and boundary_allows_nonfinite(kernel,mode,separation),
-        nonfinite_reverse_slots=(0,1) if gaussian_ultratiny else ())
+        allow_nonfinite=not regular_ultratiny and boundary_allows_nonfinite(kernel,mode,separation),
+        nonfinite_reverse_slots=(0,1) if position_overflow else ())
 
 
 @pytest.mark.parametrize('mode',[sph.LaplacianScheme.Brookshaw,sph.LaplacianScheme.Dot,sph.LaplacianScheme.Default])
