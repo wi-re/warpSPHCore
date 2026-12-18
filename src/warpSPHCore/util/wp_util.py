@@ -1,48 +1,10 @@
-import warp as wp
+"""Regular particle fixtures for Warp search and operator checks."""
 import torch
-from ..type_config import *
 
-
-# ---------------------------------------------------------------------------
-# wp.array identity cache -- REMOVED.
-# ---------------------------------------------------------------------------
-# This used to key a cached wp.array wrapper by (data_ptr, shape, strides,
-# dtype) so that repeated calls on the same underlying tensor storage reused
-# the same wp.array object instead of rebuilding it. The problem: the reused
-# wp.array's .grad buffer is also reused and is never zeroed between unrelated
-# forward/backward calls, so any two calls that happen to share tensor
-# storage (the same leaf tensor called into repeatedly -- true of
-# torch.autograd.gradcheck, and of any training loop that updates parameters
-# in place) silently accumulate gradients from prior calls into the "new"
-# one, making backward non-reentrant and gradients wrong from the second call
-# onward. Found while adding torch.autograd.gradcheck coverage; see
-# warpier_core.md. getCachedWarpArray now always builds a fresh wrapper.
-
-
-from ..profiling import record_function
-from .cast import castTorchToWarpAsBuiltins, castWarpToTorch
-
-
-# from wp_tensor import tensor
-
-
-    
-# Convention Wise kind = 0 for fluid, 1 for boundary, 2 for ghost
-# class OperationDirection(Enum):
-#     AllToAll = 0
-#     FluidToFluid = 1
-#     FluidToBoundary = 2
-#     BoundaryToFluid = 3
-#     BoundaryToBoundary = 4
-#     FluidToGhost = 5
-#     GhostToFluid = 6
-#     BoundaryToGhost = 7
-#     GhostToBoundary = 8
-
-
-import torch
-from .support import volumeToSupport
 from ..dataTypes import DomainDescription
+from ..type_config import get_torch_precision
+from .support import volumeToSupport
+
 
 def generateNeighborTestData(nx, targetNumNeighbors, dim, periodic, device):
     """Regular test lattice with floating tensors in the SPH process precision."""
@@ -54,10 +16,7 @@ def generateNeighborTestData(nx, targetNumNeighbors, dim, periodic, device):
     extent = maxDomain - minDomain
     shortExtent = torch.min(extent, dim = 0)[0].item()
     dx = (shortExtent / nx)
-    ny = int(1 // dx)
     h = volumeToSupport(dx**dim, targetNumNeighbors, dim)
-    dy = dx / 1.5
-    ny = int(1 // dy)
 
     positions = []
     for d in range(dim):
@@ -70,10 +29,3 @@ def generateNeighborTestData(nx, targetNumNeighbors, dim, periodic, device):
     domain = DomainDescription(minDomain, maxDomain, periodicity, dim)
     
     return positions, supports, positions.shape[0], domain, dx
-
-
-
-
-from typing import Any
-from warp.types import vector, matrix
-
