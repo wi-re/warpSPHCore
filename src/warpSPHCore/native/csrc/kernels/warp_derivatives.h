@@ -3,22 +3,26 @@
 #include "kernels/gradient_shape.h"
 
 namespace sph_native::warp_compat {
-// Kernel values are differentiated by Warp through their clamped polynomial
-// factors; kernel gradients instead have an explicit analytic custom adjoint.
-// At a nonzero q smaller than half an ulp, 1-q rounds to the upper clamp
-// boundary. The clamp's right operand owns that tie, so its input derivative
-// stops. Keep this distinct from the smooth analytic radial derivative.
+// Match the affected Warp value pullbacks to their analytic radial
+// derivatives. This avoids differentiating the rounded upper clamp of 1-q,
+// while leaving the radial values and the separate force Hessian unchanged.
 template<class T,int D>SPH_HD T value_shape_derivative(T q,int kernel,T analytic) {
-    if(T(1)-q!=T(1))return analytic;
     switch(kernel) {
-    case 0:return T(D==1?3:4);
-    case 1:return D==1?T(5)+T(16)*q:T(6)+(T(70)/T(3))*q;
-    case 2:return D==1?T(7)+T(38)*q+T(63)*q*q:T(8)+T(50)*q+T(96)*q*q;
-    case 21:return T(0);
-    case 30:{const T z=T(.5)-q;return T(12)*z*z;}
-    case 31:{const T a=T(.6)-q,b=T(.2)-q;return T(20)*a*a*a-T(40)*b*b*b;}
-    case 32:{const T a=T(2)/T(3)-q,b=T(1)/T(3)-q;return T(30)*a*a*a*a-T(75)*b*b*b*b;}
-    default:return analytic;
+    case 0:
+        if constexpr(D==1)return T(-12)*q*clamped_power(T(1)-q,2);
+        else return T(-20)*q*clamped_power(T(1)-q,3);
+    case 2:
+        if constexpr(D==1)
+            return T(-6)*q*(T(35)*q*q+T(18)*q+T(3))*clamped_power(T(1)-q,6);
+        else
+            return T(-22)*q*(T(16)*q*q+T(7)*q+T(1))*clamped_power(T(1)-q,7);
+    case 30:
+    case 31:
+    case 32:
+        return gradient_shape_derivative<T,D>(q,kernel,analytic);
+    // The native Wendland4 and Spiky jets already carry the required slope.
+    default:
+        return analytic;
     }
 }
 

@@ -466,15 +466,18 @@ viscosity self pairs have nonfinite density/geometry products, and adhesion's
 exact outer cutoff has nonfinite reverse geometry products. These points are
 compared against Warp rather than assigned a fabricated finite limit.
 
-At nonsmooth boundaries the reference has separate conventions: taped reverse
-of maximum support gives a tie to the reference support; the explicit JVP gives
-it to the query support. Near the origin the taped value differentiates rounded
-clamp factors while the explicit JVP uses analytic kernel derivatives. Native
-matches each path. Gradcheck and adjoint identities apply at differentiable
-fixtures; direct Warp parity covers the boundary conventions independently.
+At a maximum-support tie, the Warp and native reverse paths assign the
+adjoint to the reference support. The explicit JVP assigns the tangent to the
+query support. The Wendland, cubic/quartic/quintic spline and Spiky value
+pullbacks use analytic radial first derivatives, including at the rounded
+upper clamp near the origin. Position derivatives retain the existing norm
+pullback, so the Spiky spatial derivative is zero at exact coincidence.
+Gradcheck and adjoint identities apply at differentiable fixtures. Direct Warp
+parity covers the boundary conventions independently.
 
-Maintained checks live in `tests/native/torch/test_density_contract.py` and
-`tests/parity/test_density_contract.py`. They include all-kernel reverse/forward
+Maintained checks live in `tests/native/torch/test_density_contract.py`,
+`tests/parity/test_density_contract.py` and
+`tests/parity/test_density_value_origin.py`. They include all-kernel reverse/forward
 gradcheck, independent equations, three-step density-feedback products,
 reference edge behavior, deterministic repeats, grid/calibration routing and
 CUDA stream/capture controls. Accepted Inutsuka Sod steps are additionally

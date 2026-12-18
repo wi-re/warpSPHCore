@@ -19,6 +19,11 @@ def wendland6_dkdq(q: scalar_t, dim: wp.int32 = 2):
     else:
         return scalar_t(-22.0) * q * (scalar_t(16.0) * iPow(q, 2) + scalar_t(7.0) * q + scalar_t(1.0)) * cpow_warp(scalar_t(1.0) - q, 7)
 
+@wp.func_grad(wendland6_k)
+def adj_wendland6_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
+    wp.adjoint[q] += wendland6_dkdq(q, dim) * adj_ret
+
+
 @wp.func
 def wendland6_d2kdq2(q: scalar_t, dim: wp.int32 = 2):        
     if dim == 1:

@@ -13,6 +13,11 @@ def cubicSpline_k(q: scalar_t, dim: wp.int32 = 2):
 def cubicSpline_dkdq(q: scalar_t, dim: wp.int32 = 2):    
     return scalar_t(-3.0) * cpow_warp(scalar_t(1.0) - q, 2) + scalar_t(12.0) * cpow_warp(scalar_t(0.5) - q, 2)
 
+@wp.func_grad(cubicSpline_k)
+def adj_cubicSpline_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
+    wp.adjoint[q] += cubicSpline_dkdq(q, dim) * adj_ret
+
+
 @wp.func
 def cubicSpline_d2kdq2(q: scalar_t, dim: wp.int32 = 2):        
     if q >= scalar_t(0.5):

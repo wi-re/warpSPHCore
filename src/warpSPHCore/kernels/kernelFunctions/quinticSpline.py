@@ -13,6 +13,11 @@ def quinticSpline_k(q: scalar_t, dim: wp.int32 = 2):
 def quinticSpline_dkdq(q: scalar_t, dim: wp.int32 = 2):     
     return scalar_t(scalar_t(-5.0)) * cpow_warp(scalar_t(scalar_t(1.0)) - q, 4) + scalar_t(scalar_t(30.0)) * cpow_warp(scalar_t(scalar_t(2.0))/scalar_t(scalar_t(3.0)) - q, 4) - scalar_t(scalar_t(75.0)) * cpow_warp(scalar_t(scalar_t(1.0))/scalar_t(scalar_t(3.0)) - q, 4)
 
+@wp.func_grad(quinticSpline_k)
+def adj_quinticSpline_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
+    wp.adjoint[q] += quinticSpline_dkdq(q, dim) * adj_ret
+
+
 @wp.func
 def quinticSpline_d2kdq2(q: scalar_t, dim: wp.int32 = 2):        
     return scalar_t(scalar_t(20.0)) * cpow_warp(scalar_t(scalar_t(1.0)) - q, 3) - scalar_t(scalar_t(120.0)) * cpow_warp(scalar_t(scalar_t(2.0))/scalar_t(scalar_t(3.0)) - q, 3) + scalar_t(scalar_t(300.0)) * cpow_warp(scalar_t(scalar_t(1.0))/scalar_t(scalar_t(3.0)) - q, 3)

@@ -18,6 +18,13 @@ def wendland2_dkdq(q : scalar_t, dim: wp.int32 = 2):
     else:
         return scalar_t(-20.0) * q * cpow_warp(scalar_t(1.0) - q, 3)
     
+# When 1-q rounds to one, the upper clamp drops its derivative in a
+# taped product. Use the analytic derivative of the radial value instead.
+@wp.func_grad(wendland2_k)
+def adj_wendland2_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
+    wp.adjoint[q] += wendland2_dkdq(q, dim) * adj_ret
+
+
 @wp.func
 def wendland2_d2kdq2(q : scalar_t, dim: wp.int32 = 2):        
     if dim == 1:
