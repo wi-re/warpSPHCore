@@ -3,7 +3,6 @@ from .._backend import OPERATORS
 from .wp_pinv1x1 import pinv1x1
 from .wp_pinv2x2 import pinv2x2_warpBackend
 from .symmetric import selectedSymmetricInverse
-# from .wp_pinv3x3 import pinv3x3_warpBackend
 
 def pinv_warp(C: torch.Tensor, numNbrs: torch.Tensor, *, symmetric: bool = False) -> torch.Tensor:
     if OPERATORS == 'native':
