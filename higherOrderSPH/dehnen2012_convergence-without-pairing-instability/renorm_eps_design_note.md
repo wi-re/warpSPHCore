@@ -143,15 +143,15 @@ unit-support, `W(r) = C_d f(r/H)/H^ν`, f supported on [0,1]).
   `h = H/kernelScale` is wrong by `kernelScale^ν` (×7.26 for Wendland C²)
   and breaks the fit.
 - The replication already ships both pieces (name-string keyed) in
-  `scripts/common.py`: `W0(name, dim, h_code)` and
+  research `dehnen-aly-2012/scripts/common.py`: `W0(name, dim, h_code)` and
   `eps_density_correction(name, N_H, ref)` (raises `KeyError` for kernels
   without constants). The library version keys on the `KernelFunctions`
   enum instead of names and owns its own constants table.
 
 ## 6. Constants — the shipped table (as built)
 
-The build refit all eight kernels × 3 dims (`scripts/eps_constants_
-multidim.py`; all 24 fits in `results/eps_constants_multidim.json`,
+The build refit all eight kernels × 3 dims (launcher study `dehnen/eps_constants_multidim`; all 24 fits in
+run output `results/eps_constants_multidim.json`,
 window 40–400, bands measured with the §4 runtime convention) and
 shipped **six entries**, validity window 40 ≤ N_H ≤ 400 on every
 entry:
@@ -252,9 +252,10 @@ correction alone (standard kernel normalisation).
   shorthand + the generic nested-dataclass encode/decode branches
   (simulationConfig.py); the CaseSpec bool + help line; the runner
   kwarg; the `computeDensities` hook (~15 lines, §3).
-- Refit: `scripts/eps_constants_multidim.py` (+ results JSON/TXT,
-  gitignored) — 8 kernels × 3 dims × 3 fit windows, dense band sweeps
-  with the §4 runtime convention.
+- Refit: `dehnen/eps_constants_multidim` under the
+  [research transfer](../README.md), with JSON/TXT run outputs. The original
+  fit covered 8 kernels × 3 dims × 3 fit windows, with dense band sweeps
+  using the §4 runtime convention.
 - Tests: 46 (warpSPHCore) + 45 (warpSPH), all pass on CPU; §8.
 - Commits: warpSPHCore `bf14e56` (refit + util + unit tests); warpSPH
   `3de37e7` (frontend wiring + frontend tests).

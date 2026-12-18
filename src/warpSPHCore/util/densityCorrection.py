@@ -23,9 +23,8 @@ f(0)` contributes a constant (in h) to `h^d rho_hat`, so the
 conservation properties are unaffected.
 
 Constants. Only the entries where the power law actually fits the
-densest-lattice bias are shipped (refit: the replication's
-`scripts/eps_constants_multidim.py`, `results/eps_constants_multidim.
-json`; 3D window 40-400 as in the paper, 2D is our extension):
+densest-lattice bias are shipped (research refit `dehnen/eps_constants_multidim`,
+see `higherOrderSPH/README.md` and the density-correction design note; 3D window 40-400 as in the paper, 2D is our extension):
 
   * Wendland C2/C4/C6 in 2D and 3D. The 3D values reproduce the paper's
     (0.0294, 0.977) / (0.01342, 1.579) / (0.0116, 2.236) within x1.04
@@ -117,8 +116,8 @@ def densityCorrectionConstants(kernel, dim: int
                       for (d, k), _ in _EPS_CONSTANTS.items())
         raise KeyError(
             f"no eq.-19 self-term correction constants for {name} in "
-            f"{dim}D; shipped: {have} (refit: scripts/eps_constants_"
-            f"multidim.py, see renorm_eps_design_note.md)"
+            f"{dim}D; shipped: {have} (refit: dehnen/eps_constants_"
+            f"multidim, see renorm_eps_design_note.md)"
         ) from None
 
 

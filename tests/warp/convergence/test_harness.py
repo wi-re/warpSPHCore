@@ -573,7 +573,7 @@ def test_disorder_probe_smoke_exits_zero(disorder_smoke_run):
 
 @pytest.mark.gpu
 def test_disorder_probe_smoke_verdict_ok(disorder_smoke_run):
-    # The headline invariants of TGV_NOTES.md section 7.5: CRK interpolate
+    # The research TGV notes (higherOrderSPH/README.md), section 7.5: CRK interpolate
     # is distribution-independent (glass vs strongly disordered within 2x),
     # while the standard operators are disorder-sensitive (>10x) -- a
     # regression in the operators or the saved data breaks one or the other.

@@ -10,7 +10,10 @@ and rerun the affected comparisons.
 Set `--out` on the baseline, disorder, frozen and PDE drivers to select a
 temporary directory for smoke checks or a new run in the
 [shared evidence workspace](../../docs/docs/development-artifacts.md).
-The PDE driver imports the optional `warpSPH` frontend.
+Baseline, frozen evolution and the RKPM sweep create a fresh directory under
+`core/experiments/higher-order-sph/` in that workspace when `--out` is omitted.
+The RKPM smoke checks write no report. The PDE driver imports the optional
+`warpSPH` frontend.
 
 ## Layout
 
@@ -26,10 +29,14 @@ The PDE driver imports the optional `warpSPH` frontend.
 | `FINDINGS.md` | curated interpretation of the baseline report (the frozen "before column") |
 
 ```
-python run_baseline.py --smoke     # CI gate (float64, minimal matrix)
+python run_baseline.py --smoke     # float64, minimal matrix, external verdict
 python run_baseline.py             # full baseline -> REPORT.md
 python run_baseline.py --suites patch,resolve-open --kernels Wendland2 CubicSpline
 ```
+
+The TGV and Sedov research notes are in the `pde-notes/` directory of the
+[research transfer](../README.md). The frozen TGV input files remain
+available to the [disorder probe](data/README.md).
 
 ## Pass 2: PDE benchmark (`pde/`)
 
@@ -69,13 +76,13 @@ do not touch `src/warpSPHCore` and do not change any frozen baseline output.
 | `rkpm.py` | order-p moment system + local polynomial fit: MLS/RKPM (Phase 4) and the LABFM variant `constant=False` (Phase 5); value / gradient / Hessian / Laplacian, `interface_states` |
 | `rkpm_modes.py` | registers `rkpm1..3` and `labfm<k>` through `operators.register_mode` |
 | `run_rkpm.py` -> `REPORT_rkpm.md` | Phase 4: the unchanged static suites with the new modes + p=1 vs CRK cross-check + conditioning vs order (`--smoke` is the CI gate) |
-| `run_labfm.py` -> `REPORT_labfm.md` | Phase 5: observed order vs scheme order k and stencil size (King et al. 2020) |
-| `run_frozen_hi.py` -> `REPORT_frozen_hiorder.md` | frozen-particle PDE leg for the new modes (own report; `REPORT_frozen.md` untouched) |
 | `reconstruct.py` | Phases 6-7: nine-stencil TENO (Gao 2023) / WENO (Avesani 2014) interface-state reconstruction |
-| `run_reconstruct.py` -> `REPORT_reconstruct.md`, `run_interface.py` -> `REPORT_interface.md` | reconstruction-only evidence (smooth order, step overshoot, jump capture); **no Riemann solver** |
 | `mfm_driver.py`, `run_mfm_sod.py`, `run_mfm_smooth.py`, `run_mfm_gresho.py` | reference stepper + evidence for the core MFM / MFV backend (`warpSPHCore.mfm`): shock tube vs the exact solution (`exact_riemann.py`), sound-wave order, Gresho vortex; scheme variants `--closure none|project`, `--modes MFM MFV` |
 | `gizmo_gresho.py`, `gizmo_wave.py` | matched numerical comparison of the core MFM / MFV against GIZMO (`~/dev/gizmo`, built in a scratch copy: serial HDF5, GSL headers from `apt download libgsl-dev`; `Config.sh` from the test plus `INPUT_IN_DOUBLEPRECISION`, `KERNEL_FUNCTION=7` (Wendland C4, Gresho) / `6` (C2, wave), `EOS_GAMMA`): same particles, kernel and neighbour number, GIZMO's own effective volumes for the masses, the same error metric on both snapshots; `--h-iters` (driver `h <-> V` iterations), `--static` (uniform state on jittered particles), `--closures project none` |
-| `run_advection.py` -> `REPORT_advection.md` | the core `Reconstructor` (MLS / TENO / WENO) inside a time loop: linear advection on frozen jittered particles, upwind flux, smooth waves + top hat; **solver-light** (the exact Riemann solution of advection is the upwind state) |
+The [research transfer](../README.md) includes runnable LABFM order/stencil
+sweeps, high-order frozen-particle evolution, modal probes, MLS/TENO/WENO
+interface-state comparisons, and upwind advection with Core's
+`Reconstructor`.
 
 CI: `tests/warp/convergence/test_rkpm.py`, `tests/warp/convergence/test_reconstruct.py`.
 

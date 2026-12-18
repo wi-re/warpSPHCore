@@ -1,9 +1,8 @@
 """`warpSPHCore.util.densityCorrection` -- the D&A (2012) eq. 18/19
 self-term correction.
 
-Reference values: the densest-lattice refit in the replication's
-`scripts/eps_constants_multidim.py` (`results/eps_constants_multidim.
-json`; 3D path = fig03 check #4's computation) and, for the 3D Wendland
+Reference values: the densest-lattice research refit `dehnen/eps_constants_multidim`
+(see `higherOrderSPH/README.md`; 3D path = fig03 check #4's computation) and, for the 3D Wendland
 kernels, the paper's own eq.-19 constants (agreement x1.00-1.03).
 """
 import math

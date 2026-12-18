@@ -6,7 +6,8 @@ Runs the harness operator probes (operators.py: interpolate / gradient x
 standard / CRK / renorm / renormVal) at fixed N and h/dx on the saved TGV
 distributions (data/tgv2d_*.npz, see data/README.md) plus a purely-jittered
 baseline, with the analytic TGV velocity at t = 2 as the probe field. This is
-the measurement documented in pde/TGV_NOTES.md section 7.5: how the
+the measurement documented in the research pde-notes/TGV_NOTES.md
+(section 7.5, see higherOrderSPH/README.md). It measures how the
 W2/W4/W6 operators record a smooth field from a distribution of a given
 anisotropy. The probe field is the analytic TGV velocity at t = 2 (k = 2,
 nu = 0.01, uMag = 1, L = 2 pi -- the tgv-wc case's own parameters) with its

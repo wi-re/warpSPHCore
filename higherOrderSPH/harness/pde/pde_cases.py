@@ -207,7 +207,7 @@ CASES: dict[str, PDECase] = {
         # weakened for free-surface cases; on TGV that is too weak to improve
         # on plain delta-SPH (it "sits on top of" it). The real delta+ is the
         # full-strength shift, so this leg runs sun2017DeltaSPH
-        # (TGV_NOTES.md section 6: -30% velocity error, 4.5x less volume
+        # (research TGV_NOTES.md section 6: -30% velocity error, 4.5x less volume
         # drift, same cost).
         scheme="sun2017DeltaSPH",
         # Relax the build-time shuffle at the reference (1/8) shift strength
@@ -217,7 +217,8 @@ CASES: dict[str, PDECase] = {
         # ladder rows (TGV_NOTES.md section 7.3). In-run shifting is
         # unaffected (full strength, via `scheme`).
         params={"shuffleEq7": False},
-        notes="delta+-SPH leg of the TGV vortex, full-strength Sun 2017 "
+        notes="See the TGV research notes in higherOrderSPH/README.md. "
+              "delta+-SPH leg of the TGV vortex, full-strength Sun 2017 "
               "Eq.(7) shifting in-run (see `scheme`); build-time shuffle "
               "relaxation held at the reference strength (`params`); same "
               "IC/analytic as tgv; explicit WCSPH so each step is far "
@@ -278,7 +279,7 @@ CASES: dict[str, PDECase] = {
               "full-grid L2 is monotonic (order 0.75) and the L1 area norm "
               "(order 0.92) is the robust reference-metric shock metric; vs "
               "the exact self-similar solution (`exact`): L1 1.03, L2 0.59 "
-              "(pre-CRK-fix run); SEDov_NOTES.md",
+              "(pre-CRK-fix run); see the Sedov research notes in higherOrderSPH/README.md.",
     ),
 }
 
