@@ -404,8 +404,9 @@ and only when forward-mode AD is actually in use. This is a standing
 invariant with a census, not a hope:
 `tests/warp/operations/test_no_host_sync.py` counts operator readbacks.
 The historical Python readback census and its `--filter` option are available
-in Core `6573d52` at `scripts/benchmarks/count_host_syncs.py`. The historical
-before/after audit remains in `docs/regression/`, including the
+in Core `6573d52` at `scripts/benchmarks/count_host_syncs.py`. The
+[Step H audit](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/real_workload_bottleneck_audit.md)
+records the before/after measurements, including the
 [renormalization](renorm) fallback. New detailed records use the
 [external development archive](development-artifacts.md).
 

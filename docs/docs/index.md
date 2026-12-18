@@ -109,8 +109,9 @@ remaining comparisons are in the
 Warp-kernel authoring gotchas that
 bit the implementations are logged in
 [`docs/lessons_learned.md`](https://github.com/wi-re/warpSPHCore/blob/main/docs/lessons_learned.md);
-Historical small measurement reports remain under `docs/regression/`; new raw
-results and detailed reports use the [external development archive](development-artifacts.md).
+Use the [historical regression index](development-artifacts.md#historical-regression-reports)
+for past measurement campaigns. New raw results and detailed reports use the
+[external development archive](development-artifacts.md).
 The current capability plan is `REPOSITORY_PLAN.md` at the repository root.
 
 ## Requirements

@@ -755,8 +755,9 @@ Run `scripts/examples/native_corrected.py --device cpu` (or `cuda`) with the
 native backend selected for preparation and all six corrected core primals.
 The example checks linear interpolation/gradient/divergence/curl, identity
 covariance and zero constant-field Laplacian.
-See [preparation qualification](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_crk_preparation_2026_11_02.md)
-and [remaining corrected primals](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_corrected_core_2026_11_02.md).
+See the [preparation qualification](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_crk_preparation_2026_11_02.md),
+the [corrected interpolation and gradient qualification](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_corrected_primals_2026_11_02.md),
+and the [remaining corrected primals](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_corrected_core_2026_11_02.md).
 
 ## Forward, backward and adjoint file boundaries
 
@@ -1115,7 +1116,10 @@ See the [lifecycle/options qualification](https://github.com/wi-re/warpSPHCore/b
 
 ## Performance comparison
 
-The [corrected 2026-10-30 comparison](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_backend_production_performance_2026_10_30.md)
+See the [historical regression index](development-artifacts.md#historical-regression-reports)
+for updated replay paths for the studies below.
+
+The [corrected 2026-10-30 comparison](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/native_backend_production_performance_2026_10_30.md)
 uses the same normal execution policy for Warp/Torch, native/Torch and standalone
 C++: no particle-content or CSR verification inside operation calls. It covers
 fresh search and all seven primals on CPU/CUDA in 1D/2D/3D through one million particles.
@@ -1127,7 +1131,7 @@ Build and run instructions are in
 Raw results and scaling plots live in the external development archive at
 `core/experiments/native-backend-20261030-million/`.
 
-The [CPU worker-count follow-up](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_backend_cpu_threads_2026_10_30.md)
+The [CPU worker-count follow-up](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/native_backend_cpu_threads_2026_10_30.md)
 compares 4, 8, 16 and 24 workers on the 24-core local machine, with controlled
 CPU placements. The earlier four-worker setting is a benchmark choice, not a
 runtime limit. Its graph, raw samples and topology manifest live in
@@ -1140,7 +1144,7 @@ CSR and CPU counts of 16/24 workers. Its graph and measurements are in
 supports both precisions and checks its private descriptor ABI before execution.
 
 
-The [2026-10-31 optimization pass](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_backend_optimization_2026_10_31.md)
+The [2026-10-31 optimization pass](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/native_backend_optimization_2026_10_31.md)
 keeps Warp as the readable reference and optimizes native/Torch scheduling,
 prepared kernel math, periodic geometry and compact-hash sorting. In the measured
 million-particle 2D case, FP64 GPU primals improve by 2.36–2.96× over the saved
@@ -1150,7 +1154,7 @@ qualification, including FP32 cutoff rounding, and retains all timing ranges.
 Graphs and raw evidence live in `core/experiments/native-performance-20261031/`.
 
 
-The [FP32 GPU exploration](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_backend_fp32_2026_10_31.md)
+The [FP32 GPU exploration](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/native_backend_fp32_2026_10_31.md)
 profiles and reduces repeated reference-side gathers with aligned packed records,
 and uses four-lane, cell-ordered radius search. At one million particles in 2D,
 FP32 native/Torch primals improve 3.14–5.24× over `0560de5`; interpolation takes
@@ -1175,7 +1179,7 @@ for reproducing historical runs.
 ### Full simulation stage profiling
 
 The historical
-[stage attribution report](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_frontend_stages_2026_11_03.md)
+[stage attribution report](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/native_frontend_stages_2026_11_03.md)
 describes numbered frontend gates, actual Warp/native dispatch, and separate
 uninstrumented timing controls. It includes the source pins and replay
 commands. The candidate stage recorder is retained for

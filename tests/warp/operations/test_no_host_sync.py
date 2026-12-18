@@ -1,5 +1,6 @@
-"""Host-readback regression guards for the two sites Step H's sync census found
-(docs/regression/real_workload_bottleneck_audit.md).
+"""Host-readback regression guards for the two sites Step H's sync census found.
+
+See Core 74035f236057:docs/regression/real_workload_bottleneck_audit.md.
 
 A device->host read (`.item()`, `bool(tensor)`, `.cpu()`, ...) drains the CUDA
 queue, so one buried in a per-step code path costs real wall clock even though it

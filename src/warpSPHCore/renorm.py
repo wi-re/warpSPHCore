@@ -95,8 +95,8 @@ def computeRenormalizationMatrices_(
         # the host), so the fast path paid a stall to *maybe* avoid a stall. `where`
         # has neither, needs no clone, and gives the same values and the same
         # gradients -- a low-neighbour row is replaced by a constant either way, so
-        # nothing flows back through it. See Step H's sync census in
-        # docs/regression/real_workload_bottleneck_audit.md.
+        # nothing flows back through it. See Step H's sync census in Core
+        # 74035f236057:docs/regression/real_workload_bottleneck_audit.md.
         lowNbrMask = num_nbrs < dim + 2
         identity = torch.eye(dim, dtype = dtype, device = device)
         C = torch.where(lowNbrMask.view(-1, 1, 1), identity.unsqueeze(0), C)

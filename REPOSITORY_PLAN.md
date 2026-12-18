@@ -38,7 +38,7 @@ The maintenance sweep starts from Core `dcb14a7` on
 
 The former adjacency plan is replaced by the
 [neighbor-search contract](docs/docs/neighbor-search.md). The Core
-[owned-row record](docs/regression/multigpu_source_integration_2026_11_03.md)
+[owned-row record](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/multigpu_source_integration_2026_11_03.md)
 and the frontend's `CHUNKED_NEIGHBORS_MULTI_GPU_PLAN.md` carry qualification
 and scheme ownership. Keep remaining compatibility, physical multi-GPU and
 long-flow qualifications with those owners. The
@@ -58,7 +58,7 @@ and [public examples](docs/docs/examples.md).
 Later checkpoints cover shared prepared traversal and MFM grid-cell momentum
 accumulation, fixed-image periodic arithmetic (`e16abb4`) and the local-main
 native meshless and solve AD integration (`2054c77`). The
-[register evaluation](docs/regression/core_register_pass_2026_10_21.md) preserves
+[register evaluation](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/core_register_pass_2026_10_21.md) preserves
 the measured results of the October pass. The paired frontend's
 `NATIVE_MESHLESS_SOLVE_AD_HANDOFF.md` and `NATIVE_INVERSE_VALIDATION_HANDOFF.md`
 record the consumer coverage and limitations. These results apply to their

@@ -49,5 +49,5 @@ Coordinated GitHub checkpoint with warpSPH and warpSPHIntegrators 0.7.1.
 
 The separate native C++ backend branch is excluded from this checkpoint.
 Chunked AD/graphs and configurations outside the documented eager support matrix
-remain unsupported. See the [owned-row integration record](docs/regression/multigpu_source_integration_2026_11_03.md)
+remain unsupported. See the [owned-row integration record](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/multigpu_source_integration_2026_11_03.md)
 for qualification.

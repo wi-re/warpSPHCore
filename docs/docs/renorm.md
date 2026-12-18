@@ -85,10 +85,9 @@ readbacks per step** in a real run (the `torch.any` in the Python
 is itself a synchronizing op): the fast path paid a stall to *maybe*
 avoid a stall. `where` has neither, needs no clone, and gives the same
 values and the same gradients (a low-neighbor row is replaced by a
-constant either way, so nothing flows back through it). See
-`docs/regression/real_workload_bottleneck_audit.md` (Step H sync
-census) and the pinning test
-`tests/operations/test_no_host_sync.py::test_renormalization_does_not_read_back`.
+constant either way, so nothing flows back through it). See the
+[Step H sync census](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression/real_workload_bottleneck_audit.md)
+and `tests/warp/operations/test_no_host_sync.py::test_renormalization_does_not_read_back`.
 
 The 2D pseudo-inverse re-checks the same cutoff internally (see below);
 applying it here as well covers 3D.

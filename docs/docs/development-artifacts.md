@@ -88,6 +88,30 @@ For an independent clone, use `git clone --no-hardlinks "$RESEARCH_REPO"
 
 ## Local archive
 
+### Historical regression reports
+
+The [published report tree at Core `74035f2`](https://github.com/wi-re/warpSPHCore/tree/74035f236057a45b68d1615789e53dc6e12ed695/docs/regression)
+contains the call-overhead and host-readback audits, October operator and native
+performance studies, November frontend comparisons and source-integration
+checkpoints, and the original notebook-to-test matrix. The active native
+contract and qualification notes remain under `docs/regression/`.
+
+Use Core `7dc4a2d` for the latest replay notes. That revision includes the
+updated research paths for the operator evaluation, scaling, register and
+native optimization studies, the source pins for the 0.7.1 and stage-attribution
+runs, and the Step H diagnostic paths. Read the files directly from a local
+clone that contains the revision.
+
+```sh
+git ls-tree --name-only 7dc4a2d0c61c043080a3a5b7530c34f5a2224711 docs/regression/
+git show 7dc4a2d0c61c043080a3a5b7530c34f5a2224711:docs/regression/native_frontend_stages_2026_11_03.md
+```
+
+The revision above selects the report text. Use the study's recorded source
+pins and runtime to reproduce the measurements.
+
+### Directory layout
+
 The default layout is a sibling of the source repository:
 
 ```text

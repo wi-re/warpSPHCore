@@ -1,5 +1,9 @@
 # Native corrected interpolation and gradient — 2026-11-02
 
+This report records the initial primal qualification. The
+[native backend guide](../docs/native-backend.md#complete-corrected-and-preparation-derivatives)
+describes the later corrected AD and preparation support.
+
 Native interpolation and scalar/vector/matrix gradient now accept supplied CRK
 coefficients through the existing `warpOperation`/`sphOperation` arguments.
 CPU, CUDA and experimental HIP share the numerical policies and CSR traversal.
