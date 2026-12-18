@@ -10,11 +10,10 @@ Run:
     python repro_ternary_adjoint_zeroing.py
 
 --------------------------------------------------------------------------
-Status: CONFIRMED, workaround known (use explicit if/else). Not filed
-upstream yet. See docs/lessons_learned.md and warpier_core.md's "Landing
-Gradient in production" section for where this actually bit real code
-(Interpolate originally, then reintroduced while porting Gradient to its
-new unified kernel).
+The explicit if/else worked around the defect on Warp 1.12.0. Both
+variants produce the expected adjoint on Warp 1.17.0 CPU for this example.
+See docs/lessons_learned.md for the related apparent-volume correction
+with branches that read different arrays.
 --------------------------------------------------------------------------
 
 The bug: a ternary expression assigned to a local variable, where *both*
@@ -33,8 +32,8 @@ vs. the safe, equivalent form:
 
 With flag=False at every element, both kernels compute the exact same
 forward output (val = arr[i]) -- so d(val)/d(arr) should be 1.0 everywhere
-in both cases. Below, the ternary version reports an all-zero gradient for
-`arr`; the if/else version reports the correct all-ones gradient.
+in both cases. On the affected runtime, the ternary version reports an
+all-zero gradient for `arr` and the if/else version reports all ones.
 
 No torch involved -- this is pure Warp: a single wp.Tape() around a
 wp.launch(), reading .grad back directly. `flag` is passed as an ordinary
@@ -111,10 +110,9 @@ def main():
         print(f"{name:<16}{str(forward_ok):<22}{str(grad_ok)} (grad(arr) = {list(grad_arr)})")
 
     print()
-    print("Both kernels compute an identical forward pass (flag=False everywhere).")
-    print("The ternary kernel nonetheless reports a zero adjoint for `arr` -- the")
-    print("read inside the untaken `arr[i] / term[i]` branch poisons the adjoint")
-    print("for the read in the taken branch, because both index the same array.")
+    print("Expected: both kernels reproduce arr and return unit gradients with flag=False.")
+    print("On affected Warp versions, the ternary returned zero gradients despite")
+    print("matching the forward result. The table shows the observed results.")
 
 
 if __name__ == "__main__":
