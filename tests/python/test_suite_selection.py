@@ -73,7 +73,6 @@ def test_indirect_test_inputs_reach_their_consumers(path, owners):
 
 @pytest.mark.parametrize(('path', 'owners'), [
     ('scripts/kernels/kernel_specs.yaml', {'warp', 'native', 'torch', 'torch_full', 'parity'}),
-    ('scripts/benchmarks/stage_timing.py', {'python'}),
     ('scripts/examples/native_core.py', {'torch', 'packaging'}),
 ])
 def test_shared_specs_and_scripts_select_only_actual_ci_consumers(path, owners):

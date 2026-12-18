@@ -10,7 +10,6 @@ KEYS = ('python', 'warp', 'native', 'torch', 'torch_full', 'packaging', 'parity'
 # Shared references and scripts run by jobs outside the scripts/ default.
 _SCRIPT_OWNERS = {
     'scripts/kernels/kernel_specs.yaml': ('warp', 'native', 'torch', 'torch_full', 'parity'),
-    'scripts/benchmarks/stage_timing.py': ('python',),
     'scripts/examples/native_core.py': ('torch', 'packaging'),
 }
 

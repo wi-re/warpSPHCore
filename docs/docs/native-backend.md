@@ -107,25 +107,16 @@ under this selection. First-order Torch AD and `native.linearizeFields` retain
 their separately qualified scope.
 Full native frontend CUDA graph execution is not qualified.
 
-For a complete warmed-step comparison, put the paired 0.7.1 source roots on
-`PYTHONPATH` and run each operator backend in its own process:
+Run complete warmed-step comparisons from the warpSPH solver checkout. Its
+`benchmarks/performance/SIMULATIONS.md` gives paired Warp/native commands,
+fixed-timestep qualification and accepted-state comparison. Read the guide at
+the transfer revision from a checkout that contains it.
 
-```bash
-python scripts/benchmarks/bench_simulations.py --operators warp \
-  --case tgv-wc --scheme deltaSPH --nx 128 --device cpu \
-  --order morton --n-h 4 --sound-speed 10 --out /tmp/simulation-warp
-python scripts/benchmarks/bench_simulations.py --operators native \
-  --case tgv-wc --scheme deltaSPH --nx 128 --device cpu \
-  --order morton --n-h 4 --sound-speed 10 --out /tmp/simulation-native
+```sh
+git -C ../warpSPH show dcc202e37ab784338e2c9154e2ed1dddbbe52abd:benchmarks/performance/SIMULATIONS.md
 ```
 
-The primary timer includes integrator stages, search and layout preparation;
-the accepted-boundary interval also includes runner diagnostics and outputs.
-Compilation/setup/warmup are excluded. `--snapshots` saves every accepted state
-for numerical comparisons outside the primary timer. `--profile` records two
-warmed steps to show which native kernels the solver actually calls; profiled
-timings are not benchmark results. Physical projection limits may shorten a
-requested fixed step; compare the recorded clocks as well as the fields.
+Core retains the operator and chunk diagnostics.
 
 ### Building native wheels
 
@@ -1190,18 +1181,14 @@ for reproducing historical runs.
 
 ### Full simulation stage profiling
 
-The benchmark-only `--stage-profile` option on
-`scripts/benchmarks/bench_simulations.py` uses the frontend's existing numbered
-gates and actual Warp/native dispatch to partition complete step time. It keeps
-mixed CRK stages explicit and adds no instrumentation to production simulation
-code. `plot_simulation_stages.py` creates stacked comparisons: colors identify
-simulation aspects, diagonal hatching identifies remaining Warp work, and dots
-identify scaffolding/Torch/dispatch. Black diamonds show matched ordinary runs
-because instrumentation itself adds cost. See the
+The `--stage-profile` option in the solver's `benchmarks/performance/bench_simulations.py`
+uses the frontend's numbered gates and actual Warp/native dispatch to partition
+complete step time. Its renderer keeps mixed CRK stages explicit and shows
+ordinary timings beside the instrumented costs. See the
 [stage attribution report](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_frontend_stages_2026_11_03.md)
 for scope, raw evidence and reproduction.
 
-The same harness supports 1D/2D/3D `--case sedov`. Record `--kernel` explicitly
+The solver benchmark supports 1D/2D/3D `--case sedov`. Record `--kernel` explicitly
 when comparing it with a physical matrix (the benchmark default remains
 `Wendland4`). `--ambient-energy` selects Sedov's initial uniform specific
 internal energy; omitting it retains the case default. For the warm-background
