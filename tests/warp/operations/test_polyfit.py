@@ -5,8 +5,7 @@ reproduction of polynomials through degree p (value, gradient, Hessian,
 Laplacian) on an open jittered lattice including the wall band, both
 traversal modes (compact-hash adjacency and adjacency=None), the LABFM form
 (`constant=False`), rank-deficiency flagging, 1-D / 3-D, and agreement with
-the pure-torch reference `higherOrderSPH/harness/rkpm.py` (skipped when the
-harness is not importable).
+the pure-torch reference `higherOrderSPH/harness/rkpm.py`.
 """
 
 import math
@@ -23,6 +22,11 @@ from warpSPHCore.enumTypes import (KernelFunctions, OperationDirection,
 from warpSPHCore.polyfit import PolyFit, monomialExponents
 from warpSPHCore.util import volumeToSupport
 from warpSPHCore.type_config import get_torch_precision
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(REPO_ROOT / "higherOrderSPH"))
+
+from harness.rkpm import RKPMOperator, build_system  # noqa: E402
 
 KERNEL = KernelFunctions.Wendland2
 DTYPE = get_torch_precision()
@@ -186,14 +190,6 @@ def test_other_dimensions(device, dim, p, n, nbrs):
 
 
 def test_matches_pure_torch_reference(device):
-    harness = Path(__file__).resolve().parents[3] / "higherOrderSPH" / "harness"
-    if not (harness / "rkpm.py").exists():
-        pytest.skip("harness reference not present")
-    sys.path.insert(0, str(harness))
-    try:
-        from rkpm import RKPMOperator, build_system
-    except Exception as e:                    # pragma: no cover
-        pytest.skip(f"harness reference not importable: {e}")
     c = _case(device, dtype=DTYPE)
     pf = PolyFit.build(c["particles"], c["domain"], KERNEL, 2, adjacency=c["adjacency"])
     p = c["particles"]

@@ -448,8 +448,6 @@ def test_build_case_from_positions_on_saved_tgv_data():
     if not torch.cuda.is_available():
         pytest.skip("requires a CUDA device")
     data_dir = HARNESS_DIR / "data"
-    if not (data_dir / "tgv2d_noshift_nx128.npz").exists():
-        pytest.skip("saved TGV test data not present")
     code = (
         "import warp as wp; wp.init()\n"
         "import numpy as np\n"
@@ -546,9 +544,6 @@ DISORDER_DRIVER = HARNESS_DIR / "run_disorder_probe.py"
 def disorder_smoke_run(tmp_path_factory):
     if not torch.cuda.is_available():
         pytest.skip("disorder probe smoke requires a CUDA device")
-    data = HARNESS_DIR / "data"
-    if not all((data / name).is_file() for name in ("tgv2d_noshift_nx128.npz", "tgv2d_fullshift_nx128.npz")):
-        pytest.skip("saved TGV test data not present")
     out = tmp_path_factory.mktemp("disorder-smoke")
     env = dict(os.environ, warpSPHCore_PRECISION="float64",
                OMP_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4",

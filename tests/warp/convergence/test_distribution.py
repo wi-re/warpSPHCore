@@ -207,8 +207,6 @@ SUMMARY_KEYS = ("first_anisotropy_rms", "first_anisotropy_max",
 
 
 def _load_data(name):
-    if not (DATA_DIR / name).exists():
-        pytest.skip(f"test data {name} not present")
     return np.load(DATA_DIR / name)
 
 
