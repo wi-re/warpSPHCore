@@ -164,6 +164,9 @@ Finally `tape.zero()` clears the tape.
 
 ### JVP
 
+The [original geometry JVP reachability probe](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/diagnostics/diagnostic_tier2_jvp_reverse_mode.py)
+preceded the numerical checks in `scripts/gradcheck/gradcheck_tier2_jvp_density.py`.
+
 `jvp(ctx, *tangents)` — torch guarantees the tangents align
 positionally with `forward`'s arguments. Two subtleties:
 

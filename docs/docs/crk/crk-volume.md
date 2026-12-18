@@ -34,7 +34,8 @@ up**, in `computeCRKVolume_Kernel`, outside the function containing the
 dynamic neighbor loop. That placement is load-bearing: Warp's
 automatic reverse-mode adjoint for "accumulate into a local in a
 runtime-length loop, then divide" in a single `@wp.func` produces NaN
-gradients (reproduced in `scripts/diagnostics/debug_crk_backward.py`).
+gradients. The [standalone Warp reproducer](https://github.com/wi-re/warpSPHCore/blob/main/scripts/repro/repro_warp_dynamic_loop_division.py)
+isolates the compiler behavior seen in the [original CRK diagnostic](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/diagnostics/debug_crk_backward.py).
 
 ## Public API
 

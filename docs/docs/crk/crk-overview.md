@@ -222,7 +222,7 @@ the CRK correction frozen while the geometry moves).
   the reciprocal/ratio *one level up*, outside the function containing
   the dynamic neighbor loop — Warp's automatic adjoint for
   loop-accumulate-then-divide in one `@wp.func` produces NaN gradients
-  (see `crk_volume.py`'s comment and `scripts/diagnostics/debug_crk_backward.py`).
+  ([standalone Warp reproducer](https://github.com/wi-re/warpSPHCore/blob/main/scripts/repro/repro_warp_dynamic_loop_division.py)).
 
 ## Tests
 

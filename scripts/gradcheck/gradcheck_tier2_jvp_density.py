@@ -8,9 +8,7 @@ launchGeometryJVP` route every Tier-2 JVP kernel through
 `StateAwareWarpFunction` instead of a bare `wp.launch`, `positions`/
 `supports`/tangent counterparts/`tangentReferenceMasses` all carry real
 gradients back through `computeSPHDensityGeometryJVP`'s output -- this
-script is the gradcheck-based confirmation (replacing
-`scripts/diagnostics/diagnostic_tier2_jvp_reverse_mode.py`'s `allow_unused=True`
-reachability probe with an actual numerical-Jacobian PASS), following
+script checks the numerical Jacobian of the live reverse path, following
 `gradcheck_density_native.py`'s own "wired straight into
 torch.autograd.gradcheck, no manual Jacobian" pattern.
 

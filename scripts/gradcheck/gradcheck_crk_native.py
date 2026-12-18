@@ -30,7 +30,7 @@ project_crk_dualpath_and_latent_bugs memory entry for the full writeup:
    Warp's adjoint for a dynamic-trip-count loop that accumulates into a local via `+=`
    and then feeds that local into a nonlinear op (division) *inside the same function*
    produces NaN gradients -- confirmed via a minimal standalone repro (see
-   scripts/diagnostics/debug_crk_backward.py) that reproduces with no dependency on crk_terms.py,
+   scripts/repro/repro_warp_dynamic_loop_division.py) that reproduces with no dependency on crk_terms.py,
    masking, or torch.where at all. No other migrated operator hit this because none of
    them apply a postprocessing transform to the loop-accumulated value inside the
    looped function -- they all return the raw accumulated sum directly. Fixed by
