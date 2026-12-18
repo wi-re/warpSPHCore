@@ -111,9 +111,10 @@ import warpSPHCore as sph
 All three settings are independent. Both integer settings default to int32;
 per-particle neighbor counts remain int32, with totals and prefix scans computed
 in int64 and checked before narrowing. An optional `warpSPHCore_config` module
-can instead define `precision`, `dim`, `index_dtype` and `offset_dtype`, taking
+can instead define `precision`, `index_dtype` and `offset_dtype`, taking
 precedence over environment settings. Inspect the active types with
-`sph.get_type_config()`.
+`sph.get_type_config()`. The spatial dimension comes from the position tensor
+and domain supplied to each operation.
 
 The current flat-array representation retains Warp's signed-int32 dimension
 limit, including neighbor capacity headroom; selecting int64 offsets does not

@@ -16,8 +16,10 @@ change mid-process):
 
 ```bash
 export warpSPHCore_PRECISION=float32   # default; float64 for high-accuracy runs
-# export warpSPHCore_DIM=3             # optional: pin the spatial dimension
 ```
+
+Each problem supplies its spatial dimension through its coordinate tensors and
+domain. Set `dim=3` in the example below to generate a 3D lattice.
 
 ## A minimal run: density and gradient
 

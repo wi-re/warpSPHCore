@@ -34,6 +34,9 @@
   charts, distinguishing remaining Warp kernels from native operators and scaffolding.
 - Fix the Warp 3D support-volume conversion and harden wheel verification
   against editable-install redirection.
+- Retire process-wide dimension pinning through `warpSPHCore_DIM` and the
+  pre-import `dim` override. Each operation uses its coordinates and domain.
+  `warpSPHCore_config.configure(dim=...)` remains a compatibility no-op.
 
 ## 0.7.1 — 2026-11-03
 

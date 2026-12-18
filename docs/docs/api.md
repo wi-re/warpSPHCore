@@ -27,13 +27,20 @@ and edge-address arithmetic. Both integer settings default to int32 independentl
 of precision. Per-row counts remain int32; search totals/prefix scans use int64,
 with a range check before storing offsets or allocating neighbor capacity.
 
-The optional `warpSPHCore_config` module uses `precision`, `dim`, `index_dtype`
-and `offset_dtype`, overriding corresponding environment settings. Types cannot
-be changed after import; start a new process for another configuration.
-`get_type_config()` reports `scalar_t`, `dim_t`, `index_t`, `offset_t` and
-`neighbor_count_t`; `get_torch_index_dtype()` and `get_torch_offset_dtype()` return
-the matching Torch dtypes. Manually supplied adjacency/grid buffers must use the
-configured types; kernels receive these buffers directly without dtype conversion.
+The optional `warpSPHCore_config` module uses `precision`, `index_dtype` and
+`offset_dtype`, overriding corresponding environment settings. Start a new
+process to change these types. `get_type_config()` reports `scalar_t`, `dim_t`,
+`index_t`, `offset_t` and `neighbor_count_t`. `get_torch_index_dtype()` and
+`get_torch_offset_dtype()` return the matching Torch dtypes. Manually supplied
+adjacency and grid buffers must use the configured types. Kernels receive
+these buffers directly without dtype conversion.
+
+Set the physical dimension through the coordinate shape and
+`DomainDescription.dim`. Core ignores `warpSPHCore_DIM` and a `dim` override
+in `warpSPHCore_config`. The `warpSPHCore_config.configure(dim=...)` keyword is
+a compatibility no-op for existing frontend bootstraps.
+`warpSPHCore.type_config.get_dim()` and `get_type_config()["dim_t"]` always
+report `typing.Any`.
 
 Int64 offsets remove the repository's narrowing points but do not remove Warp's
 current signed-int32 array-dimension limit. Flat neighbor capacity, including

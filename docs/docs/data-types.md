@@ -4,11 +4,11 @@ The objects operators accept and return. Everything lives in
 `src/warpSPHCore/dataTypes/` (the enums in
 `src/warpSPHCore/enumTypes.py`).
 
-Precision and dimension are global, set once at import by the
-`warpSPHCore_PRECISION` / `warpSPHCore_DIM` environment variables (see
-[Quickstart](quickstart#install)); `scalar_t` is the
-resolved Warp dtype, and every dimension-dependent struct exists once
-per dimension as `…_1`/`…_2`/`…_3` variants.
+`warpSPHCore_PRECISION` selects the process precision before import (see
+[Quickstart](quickstart#install)). On Warp, `scalar_t` is the resolved Warp
+dtype. A particle state's position tensor has shape `[N, D]`, where `D`
+must agree with `DomainDescription.dim`. Warp selects the corresponding
+dimension-specific struct for the operation.
 
 ## Particle states
 
