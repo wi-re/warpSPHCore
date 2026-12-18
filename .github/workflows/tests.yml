@@ -109,19 +109,59 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
-      - name: Install CPU Torch and test dependencies
+      - name: Install CPU Torch and wheel build tools
         run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]"
-      - name: Build compiler-free stable-ABI wheel and audit exports
+          pip install 'torch>=2.10' --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy build 'scikit-build-core>=0.10,<1' wheel ninja
+      - name: Build source and native CPU wheels from the sdist
         run: |
-          python scripts/packaging/build_native_wheel.py --backend cpu --output /tmp/warpsph-native-wheel
-          python scripts/packaging/check_native_wheel.py /tmp/warpsph-native-wheel/*.whl
-          python scripts/packaging/audit_native_abi.py /tmp/warpsph-native-wheel/*.whl
-      - name: Check source wheel and public examples in both precisions
+          artifacts="$RUNNER_TEMP/warpsphcore-package"
+          mkdir -p "$artifacts/source"
+          python -m build --sdist --outdir "$artifacts/sdist"
+          tar -xzf "$artifacts/sdist/"*.tar.gz -C "$artifacts/source" --strip-components=1
+          cd "$artifacts/source"
+          python -m build --wheel --outdir "$artifacts/source-wheel"
+          python scripts/packaging/build_native_wheel.py --backend cpu --output "$artifacts/native-wheel"
+      - name: Install the source wheel and check public examples in both precisions
         run: |
-          python -m build --wheel --outdir /tmp/warpsphcore-wheel
-          python scripts/packaging/check_wheel.py /tmp/warpsphcore-wheel/*.whl
+          artifacts="$RUNNER_TEMP/warpsphcore-package"
+          source_wheels=("$artifacts/source-wheel/"*.whl)
+          python -m venv --system-site-packages "$artifacts/source-venv"
+          source_python="$artifacts/source-venv/bin/python"
+          "$source_python" -m pip install "${source_wheels[0]}[warp]"
+          "$source_python" -m pip check
+          "$source_python" -I - <<'PY'
+          from pathlib import Path
+          import sys
+          import warpSPHCore
+          import warpSPHCore_config
+
+          for module in (warpSPHCore, warpSPHCore_config):
+              assert Path(module.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()), module.__file__
+          PY
+          "$source_python" scripts/packaging/check_wheel.py "${source_wheels[0]}"
+      - name: Install the native CPU wheel and audit compiler-free loading
+        env:
+          WARPSPHCORE_BACKEND: native
+          WARPSPHCORE_NATIVE_LOAD: prebuilt
+          WARPSPHCORE_NATIVE_BUILD: cpu
+        run: |
+          artifacts="$RUNNER_TEMP/warpsphcore-package"
+          native_wheels=("$artifacts/native-wheel/"*.whl)
+          python -m venv --system-site-packages "$artifacts/native-venv"
+          native_python="$artifacts/native-venv/bin/python"
+          "$native_python" -m pip install "${native_wheels[0]}"
+          "$native_python" -m pip check
+          "$native_python" -I - <<'PY'
+          from pathlib import Path
+          import sys
+          import warpSPHCore
+
+          assert Path(warpSPHCore.__file__).resolve().is_relative_to(Path(sys.prefix).resolve()), warpSPHCore.__file__
+          warpSPHCore.build()
+          PY
+          "$native_python" scripts/packaging/check_native_wheel.py "${native_wheels[0]}"
+          "$native_python" scripts/packaging/audit_native_abi.py "${native_wheels[0]}"
 
   warp-cpu:
     needs: changes

@@ -69,6 +69,19 @@ def test_strict_prebuilt_never_enters_jit(tmp_path, monkeypatch):
     assert not _loader.load_prebuilt(tmp_path)
 
 
+def test_strict_prebuilt_rejects_wrong_torch_runtime_before_load(tmp_path, monkeypatch):
+    directory = tmp_path / 'native/_lib'
+    directory.mkdir(parents=True)
+    (directory / 'library.so').touch()
+    (directory / 'build.json').write_text(json.dumps(dict(metadata(tmp_path), library='library.so')))
+    monkeypatch.setenv('WARPSPHCORE_NATIVE_LOAD', 'prebuilt')
+    monkeypatch.setattr(torch, '__version__', '2.13.0')
+    monkeypatch.setattr(torch.ops, 'load_library', lambda _: pytest.fail('Attempted to load incompatible library'))
+
+    with pytest.raises(RuntimeError, match=r'qualified with Torch 2\.13\.0\+cu130, installed 2\.13\.0'):
+        _loader.load_prebuilt(tmp_path)
+
+
 def test_matching_prebuilt_loads_without_compilation(tmp_path, monkeypatch):
     directory = tmp_path / 'native/_lib'
     directory.mkdir(parents=True)
