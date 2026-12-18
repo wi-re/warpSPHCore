@@ -6,11 +6,24 @@ import warp as wp
 from warp.types import vector
 
 @wp.func
-def wendland6_k(q: scalar_t, dim: wp.int32 = 2):        
+def _wendland6_literal_value(q: scalar_t, dim: wp.int32):
     if dim == 1:
         return cpow_warp(scalar_t(1.0) - q, 7) * (scalar_t(1.0) + scalar_t(7.0) * q + scalar_t(19.0) * iPow(q, 2) + scalar_t(21.0) * iPow(q, 3))
     else:
         return cpow_warp(scalar_t(1.0) - q, 8) * (scalar_t(1.0) + scalar_t(8.0) * q + scalar_t(25.0) * iPow(q, 2) + scalar_t(32.0) * iPow(q, 3))
+
+@wp.func
+def _wendland6_radial_value(q: scalar_t, dim: wp.int32):
+    return _wendland6_literal_value(q, dim)
+
+
+@wp.func
+def wendland6_k(q: scalar_t, dim: wp.int32 = 2):
+    # Raw polyfit supports can produce q < 0. Differentiate those clamps literally.
+    if q < scalar_t(0.0):
+        return _wendland6_literal_value(q, dim)
+    return _wendland6_radial_value(q, dim)
+
 
 @wp.func
 def wendland6_dkdq(q: scalar_t, dim: wp.int32 = 2):        
@@ -19,7 +32,7 @@ def wendland6_dkdq(q: scalar_t, dim: wp.int32 = 2):
     else:
         return scalar_t(-22.0) * q * (scalar_t(16.0) * iPow(q, 2) + scalar_t(7.0) * q + scalar_t(1.0)) * cpow_warp(scalar_t(1.0) - q, 7)
 
-@wp.func_grad(wendland6_k)
+@wp.func_grad(_wendland6_radial_value)
 def adj_wendland6_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
     wp.adjoint[q] += wendland6_dkdq(q, dim) * adj_ret
 

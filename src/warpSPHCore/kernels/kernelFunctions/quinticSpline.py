@@ -6,14 +6,27 @@ import warp as wp
 from warp.types import vector
 
 @wp.func
-def quinticSpline_k(q: scalar_t, dim: wp.int32 = 2):        
+def _quinticSpline_literal_value(q: scalar_t, dim: wp.int32):
     return cpow_warp(scalar_t(scalar_t(1.0)) - q, 5) - scalar_t(scalar_t(6.0)) * cpow_warp(scalar_t(scalar_t(2.0))/scalar_t(scalar_t(3.0)) - q, 5) + scalar_t(scalar_t(15.0)) * cpow_warp(scalar_t(scalar_t(1.0))/scalar_t(scalar_t(3.0)) - q, 5)
+
+@wp.func
+def _quinticSpline_radial_value(q: scalar_t, dim: wp.int32):
+    return _quinticSpline_literal_value(q, dim)
+
+
+@wp.func
+def quinticSpline_k(q: scalar_t, dim: wp.int32 = 2):
+    # Raw polyfit supports can produce q < 0. Differentiate those clamps literally.
+    if q < scalar_t(0.0):
+        return _quinticSpline_literal_value(q, dim)
+    return _quinticSpline_radial_value(q, dim)
+
 
 @wp.func
 def quinticSpline_dkdq(q: scalar_t, dim: wp.int32 = 2):     
     return scalar_t(scalar_t(-5.0)) * cpow_warp(scalar_t(scalar_t(1.0)) - q, 4) + scalar_t(scalar_t(30.0)) * cpow_warp(scalar_t(scalar_t(2.0))/scalar_t(scalar_t(3.0)) - q, 4) - scalar_t(scalar_t(75.0)) * cpow_warp(scalar_t(scalar_t(1.0))/scalar_t(scalar_t(3.0)) - q, 4)
 
-@wp.func_grad(quinticSpline_k)
+@wp.func_grad(_quinticSpline_radial_value)
 def adj_quinticSpline_k(q: scalar_t, dim: wp.int32, adj_ret: scalar_t):
     wp.adjoint[q] += quinticSpline_dkdq(q, dim) * adj_ret
 
