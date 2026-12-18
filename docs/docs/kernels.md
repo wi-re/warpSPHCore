@@ -182,10 +182,10 @@ the lattice factor to both primal and tangent.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — kernel-driven operator
+- `tests/warp/operations/test_operations_core.py` — kernel-driven operator
   smoke tests.
 - `scripts/gradcheck/kernel_sanity_native.py` (gated by
-  `tests/operations/test_gradcheck_scripts.py`) — the derivative
+  `tests/warp/operations/test_gradcheck_scripts.py`) — the derivative
   ladder, the custom adjoint at $r=0$/$r>0$, and the Laplacian
   derivatives against `wp.Tape`.
 - `scripts/gradcheck/gradcheck_*.py` — operator-level gradcheck at float64,

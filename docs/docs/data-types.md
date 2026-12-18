@@ -28,7 +28,7 @@ class ParticleState:
   `kinds[i]` unconditionally (`getParticleData`);
   `OperationDirection.AllToAll` used to paper over a missing `kinds`
   tensor with an N-sized zero dummy — that path is gone. Pinned by
-  `tests/operations/test_particle_state_kinds.py`.
+  `tests/warp/operations/test_particle_state_kinds.py`.
 - Positions may be **unwrapped** in a periodic domain; the kernels
   apply the minimum-image distance from the `DomainDescription`
   themselves.

@@ -58,7 +58,7 @@ overview](crk-overview#computecrkfactorsjvp--the-pipelines-jvp)).
 
 ## Tests
 
-- `tests/operations/test_operations_crk_analytic.py` — the corrected
+- `tests/warp/operations/test_operations_crk_analytic.py` — the corrected
   density against analytic references.
 
 ## See also

@@ -55,7 +55,7 @@ a covariance launch where it asked for a gradient, and the `(N, D, D)`
 result is plausible enough to go unnoticed. The bug was found by a
 Tier-1 spike that reused one properties object across the renorm call
 and the gradient call that consumed its output; it is pinned by
-`tests/operations/test_renorm_no_caller_mutation.py`.
+`tests/warp/operations/test_renorm_no_caller_mutation.py`.
 
 The covariance call passes `covarianceReturnNumNeighbors=True` so the
 low-neighbor fallback (below) works under **all three traversal
@@ -181,21 +181,21 @@ that used to share this page — see
 
 ## Tests
 
-- `tests/operations/test_no_host_sync.py` — the branch-free low-neighbor
+- `tests/warp/operations/test_no_host_sync.py` — the branch-free low-neighbor
   fallback (readback counter on `renorm.py`) and
   `test_low_neighbour_fallback_still_replaces_those_rows` (identity,
   not zero, for `n_i < dim + 2`).
-- `tests/operations/test_renorm_no_caller_mutation.py` — the
+- `tests/warp/operations/test_renorm_no_caller_mutation.py` — the
   properties-copy behavior.
 - `scripts/gradcheck/gradcheck_renorm_native.py`,
   `scripts/gradcheck/gradcheck_renorm_uniform_grid_native.py` — forward-value
   parity + `torch.autograd.gradcheck` across all three traversal
-  inputs (gated by `tests/operations/test_gradcheck_scripts.py`).
+  inputs (gated by `tests/warp/operations/test_gradcheck_scripts.py`).
 - `scripts/spikes/spike_forward_mode_tier2_renorm.py` — the JVP, float64.
-- `tests/operations/test_renorm_rank_jvp.py` — truncated-subspace rotation,
+- `tests/warp/operations/test_renorm_rank_jvp.py` — truncated-subspace rotation,
   selected spectral finite differences, repeated retained eigenvalues and
   low-neighbor zero tangents.
-- `tests/operations/test_capability_composition.py` — recomputed density,
+- `tests/warp/operations/test_capability_composition.py` — recomputed density,
   apparent-volume/CRK/renorm tangents through Gradient, and corrected SPH
   Dirichlet solves.
 

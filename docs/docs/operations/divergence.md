@@ -56,7 +56,7 @@ with `operation == WarpOperation.Divergence`.
 ## JVP / HVP
 
 **Value JVP** — same relaunch-on-tangents identity as every
-value-having operator (`tests/operations/test_forward_mode_value_jvp.py`).
+value-having operator (`tests/warp/operations/test_forward_mode_value_jvp.py`).
 
 **Geometry JVP** — the product rule with vector-valued coefficients:
 
@@ -82,19 +82,19 @@ Scope restrictions (enforced centrally in `operations.py`):
   simultaneous use); `gradHState` unsupported; query-mass tangents
   rejected.
 
-Gated by `tests/operations/test_forward_mode_geometry_jvp_divergence.py`.
+Gated by `tests/warp/operations/test_forward_mode_geometry_jvp_divergence.py`.
 
 No HVP exists for Divergence.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness.
-- `tests/operations/test_operations_consistency.py` — trace of the
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness.
+- `tests/warp/operations/test_operations_consistency.py` — trace of the
   Difference-scheme Gradient equals the Difference-scheme Divergence
   (interior mask), the key cross-operator identity.
-- `tests/operations/test_forward_mode_value_jvp.py`,
-  `tests/operations/test_forward_mode_geometry_jvp_divergence.py`,
-  `tests/operations/test_grid_modes.py`.
+- `tests/warp/operations/test_forward_mode_value_jvp.py`,
+  `tests/warp/operations/test_forward_mode_geometry_jvp_divergence.py`,
+  `tests/warp/operations/test_grid_modes.py`.
 
 ## See also
 

@@ -85,20 +85,20 @@ This is the main public consumer of the covariance JVP:
 [Renormalization](../renorm#jvp) chains $dC_i$ through
 $dL_i = -L_i\, dC_i\, L_i$.
 
-Gated by `tests/operations/test_forward_mode_geometry_jvp_covariance.py`.
+Gated by `tests/warp/operations/test_forward_mode_geometry_jvp_covariance.py`.
 
 No HVP exists for Covariance.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness of the
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness of the
   matrix output and the neighbor count.
-- `tests/operations/test_renorm_no_caller_mutation.py` — the renorm
+- `tests/warp/operations/test_renorm_no_caller_mutation.py` — the renorm
   pipeline (built on this operator) never mutates the caller's
   `OperationProperties`.
-- `tests/operations/test_forward_mode_geometry_jvp_covariance.py` —
+- `tests/warp/operations/test_forward_mode_geometry_jvp_covariance.py` —
   $dC_i$ vs reverse-mode Jacobian.
-- `tests/operations/test_grid_modes.py` — adjacency vs grid parity,
+- `tests/warp/operations/test_grid_modes.py` — adjacency vs grid parity,
   including `covarianceReturnNumNeighbors` under both.
 
 ## See also

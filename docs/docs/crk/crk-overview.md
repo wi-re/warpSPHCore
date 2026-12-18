@@ -180,7 +180,7 @@ For distinct populations, reference-volume tangents also use the
 reference-to-reference estimate. Supply the reference geometry tangent
 explicitly: an omitted reference tangent means zero even when primal
 particles are shared between roles. All three traversal inputs, including
-omitted adjacency, are supported. `tests/operations/test_crk_reference_roles.py`
+omitted adjacency, are supported. `tests/warp/operations/test_crk_reference_roles.py`
 qualifies unequal populations, reference permutation invariance, finite
 differences and reverse-mode dot products with AllToAll and kind 0 particles.
 With an explicit `referenceVolumeMode`, reference-to-reference volume
@@ -192,9 +192,9 @@ Both constructors propagate frozen particle kinds and `operationMode` through
 volume and moment evaluation. The JVP differentiates the selected forward
 pipeline, including its constant low-count/singular fallback. That fallback
 uses finite inputs before inverse/reciprocal algebra so excluded rows have
-finite zero derivatives. `tests/operations/test_kind_directions.py` qualifies
+finite zero derivatives. `tests/warp/operations/test_kind_directions.py` qualifies
 mixed-kind derivative parity for all interaction modes.
-`tests/operations/test_correction_numerics.py` additionally qualifies the
+`tests/warp/operations/test_correction_numerics.py` additionally qualifies the
 independent unfiltered reference-volume option for all 15 directions with
 mixed reference kinds: moment reproduction identities, downstream linear
 interpolation/Gradient, finite differences and reverse dot products. This
@@ -226,14 +226,14 @@ the CRK correction frozen while the geometry moves).
 
 ## Tests
 
-- `tests/operations/test_operations_crk_analytic.py` — the correction
+- `tests/warp/operations/test_operations_crk_analytic.py` — the correction
   terms against analytic references (uniform lattice moments).
-- `tests/operations/test_forward_mode_geometry_jvp_gradient.py`
+- `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
   (and the divergence/curl/laplacian siblings) — the operators with
   `crkTangentState`, gradchecked end to end.
 - The stage-3 `torch.func.jvp` pattern is validated by
   `scripts/spikes/spike_forward_mode_tier2_crk.py` (gated by
-  `tests/operations/test_gradcheck_scripts.py`).
+  `tests/warp/operations/test_gradcheck_scripts.py`).
 
 ## See also
 

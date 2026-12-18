@@ -64,9 +64,9 @@ JVP's `tangentReferenceVolumes`.
 
 ## Tests
 
-- `tests/operations/test_operations_crk_analytic.py` — the volume
+- `tests/warp/operations/test_operations_crk_analytic.py` — the volume
   against analytic lattice references.
-- `tests/operations/test_forward_mode_geometry_jvp_gradient.py`
+- `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
   (siblings) — exercises it indirectly through the full CRK-tangent
   pipeline.
 

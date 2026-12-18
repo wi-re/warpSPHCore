@@ -57,7 +57,7 @@ There is no `consistentDivergence` or dot-mode analogue for Curl.
 ## JVP / HVP
 
 **Value JVP** — relaunch-on-tangents identity, as usual
-(`tests/operations/test_forward_mode_value_jvp.py`).
+(`tests/warp/operations/test_forward_mode_value_jvp.py`).
 
 **Geometry JVP — 2D only.** The product rule expanded through the
 2D cross:
@@ -80,19 +80,19 @@ grad-h-unsupported, and query-mass-rejected rules as Gradient apply.
 The kernel produces a scalar per query particle internally; the
 torch-level entry point unsqueezes to `[nQuery, 1]`.
 
-Gated by `tests/operations/test_forward_mode_geometry_jvp_curl.py`.
+Gated by `tests/warp/operations/test_forward_mode_geometry_jvp_curl.py`.
 
 No HVP exists for Curl.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness.
-- `tests/operations/test_forward_mode_value_jvp.py` — value-JVP
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness.
+- `tests/warp/operations/test_forward_mode_value_jvp.py` — value-JVP
   identity.
-- `tests/operations/test_forward_mode_geometry_jvp_curl.py` — 2D
+- `tests/warp/operations/test_forward_mode_geometry_jvp_curl.py` — 2D
   geometry JVP vs reverse-mode Jacobian, including CRK/renorm
   correction tangents.
-- `tests/operations/test_grid_modes.py` — adjacency vs grid traversal
+- `tests/warp/operations/test_grid_modes.py` — adjacency vs grid traversal
   parity.
 
 ## See also

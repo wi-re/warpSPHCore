@@ -90,7 +90,7 @@ for Gradient; `referenceValues` defaults to `queryValues` inside
 `queryValues`/`referenceValues`, so the value-tangent JVP is the same
 operator relaunched on the tangent arrays:
 `warpOperationJVP(..., tangentQueryValues=..., tangentReferenceValues=...)`.
-Gated by `tests/operations/test_forward_mode_value_jvp.py`.
+Gated by `tests/warp/operations/test_forward_mode_value_jvp.py`.
 
 **Geometry JVP** — `warpOperationJVP(..., queryTangentState=...,
 referenceTangentState=...)` computes, per neighbor, the product rule
@@ -152,23 +152,23 @@ Notes on scope:
   (`_FUSED_VALUE_JVP_OPERATIONS` in `operations.py`) so a combined
   value+geometry JVP costs one pass, not two.
 
-Gated by `tests/operations/test_forward_mode_geometry_jvp_gradient.py`
+Gated by `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
 (gradcheck against production, all correction combinations).
 
 No HVP exists for Gradient.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness for
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness for
   scalar, vector and matrix fields.
-- `tests/operations/test_operations_consistency.py` — e.g. the trace of
+- `tests/warp/operations/test_operations_consistency.py` — e.g. the trace of
   the Difference-scheme gradient of a vector field matches the
   Difference-scheme divergence (interior mask).
-- `tests/operations/test_forward_mode_value_jvp.py` — value-JVP identity
+- `tests/warp/operations/test_forward_mode_value_jvp.py` — value-JVP identity
   (relaunch on tangents).
-- `tests/operations/test_forward_mode_geometry_jvp_gradient.py` —
+- `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py` —
   geometry JVP + CRK/renorm tangents vs reverse-mode Jacobian.
-- `tests/operations/test_grid_modes.py` — adjacency vs grid traversal
+- `tests/warp/operations/test_grid_modes.py` — adjacency vs grid traversal
   parity.
 
 ## See also

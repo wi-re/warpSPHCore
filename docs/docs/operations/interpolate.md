@@ -94,19 +94,19 @@ tangents default to zero. Native JVPs additionally support query-side CRK
 $A_i,B_i$ products and classic forward duals; unused particle/correction
 roles have zero products.
 
-Gated by `tests/operations/test_forward_mode_geometry_jvp_interpolate.py`.
+Gated by `tests/warp/operations/test_forward_mode_geometry_jvp_interpolate.py`.
 
 No HVP exists for Interpolate.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness for
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness for
   scalar, vector and matrix fields.
-- `tests/operations/test_operations_consistency.py` — e.g.
+- `tests/warp/operations/test_operations_consistency.py` — e.g.
   interpolating a linear field reproduces it at interior points.
-- `tests/operations/test_forward_mode_value_jvp.py`,
-  `tests/operations/test_forward_mode_geometry_jvp_interpolate.py`,
-  `tests/operations/test_grid_modes.py`.
+- `tests/warp/operations/test_forward_mode_value_jvp.py`,
+  `tests/warp/operations/test_forward_mode_geometry_jvp_interpolate.py`,
+  `tests/warp/operations/test_grid_modes.py`.
 
 ## See also
 

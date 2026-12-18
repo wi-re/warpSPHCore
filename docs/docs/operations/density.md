@@ -97,16 +97,16 @@ implemented for the HVP.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — density is positive and
+- `tests/warp/operations/test_operations_core.py` — density is positive and
   finite on the lattice case; basic operator smoke tests.
-- `tests/operations/test_forward_mode_geometry_jvp_density.py` — the
+- `tests/warp/operations/test_forward_mode_geometry_jvp_density.py` — the
   geometry JVP against the reverse-mode Jacobian (the Tier-2 gate for
   Density).
-- `tests/operations/test_forward_mode_tier2_density_hvp_self_pair.py` —
+- `tests/warp/operations/test_forward_mode_tier2_density_hvp_self_pair.py` —
   the HVP's self-pair Hessian identity.
-- `tests/operations/test_grid_modes.py` — neighbor-list vs
+- `tests/warp/operations/test_grid_modes.py` — neighbor-list vs
   `CompactHashMap` traversal give identical results.
-- `tests/operations/test_operations_consistency.py` — cross-operator
+- `tests/warp/operations/test_operations_consistency.py` — cross-operator
   identities (e.g. against interpolated linear fields).
 
 ## See also

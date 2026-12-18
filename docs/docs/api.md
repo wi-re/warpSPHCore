@@ -149,7 +149,7 @@ owning solver workspace's capture cache.
 
 | function | what it does | details |
 |---|---|---|
-| `generateNeighborTestData(nx, targetNumNeighbors, dim, periodic, device)` | the standard $n_x^d$ lattice test case (notebooks + most of `tests/operations/`) | [Neighbor search — test-data helpers](neighbor-search#test-data-helpers) |
+| `generateNeighborTestData(nx, targetNumNeighbors, dim, periodic, device)` | the standard $n_x^d$ lattice test case (notebooks + most of `tests/warp/operations/`) | [Neighbor search — test-data helpers](neighbor-search#test-data-helpers) |
 | `volumeToSupport(volume, targetNeighbors, dim)` (and `_tensor`/`_warp` variants) | $h$ for a target neighbor count from a particle volume | same |
 | `n_h_to_nH(n_h, dim)` / `nH_to_n_h(…)` | resolution-knob ↔ target-neighbor-count conversion | same |
 | `computePairwiseSupport(h_i, h_j, scheme)` | the per-pair support resolution (the subgradient the JVPs mirror) | [Kernel library — support schemes](kernels#pairwise-evaluation-and-the-support-schemes) |

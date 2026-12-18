@@ -425,4 +425,4 @@ These checks illustrate this guide's examples. The broader production
 qualification, including precision/device coverage and the smooth advection
 ladder, is recorded in the [development archive](development-artifacts.md),
 under `core/docs/development/reconstruction-validation.md`, and the tests `test_polyfit.py`, `test_reconstruction.py` and
-`test_reconstruction_contracts.py` under `tests/operations/`.
+`test_reconstruction_contracts.py` under `tests/warp/operations/`.

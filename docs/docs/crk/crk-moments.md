@@ -83,9 +83,9 @@ output). It is stage 2 of `computeCRKFactorsJVP`.
 
 ## Tests
 
-- `tests/operations/test_operations_crk_analytic.py` — moments against
+- `tests/warp/operations/test_operations_crk_analytic.py` — moments against
   analytic references.
-- `tests/operations/test_forward_mode_geometry_jvp_gradient.py`
+- `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
   (siblings) — through the full CRK-tangent pipeline.
 - `scripts/spikes/spike_forward_mode_tier2_crk.py` — the stage assembly,
   float64, gated by `test_gradcheck_scripts.py`.

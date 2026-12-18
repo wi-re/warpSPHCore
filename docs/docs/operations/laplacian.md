@@ -108,7 +108,7 @@ Scope restrictions:
   value-tangent term is fused into the same loop.
 
 Gated per scheme by
-`tests/operations/test_forward_mode_geometry_jvp_laplacian_naive.py`,
+`tests/warp/operations/test_forward_mode_geometry_jvp_laplacian_naive.py`,
 `..._brookshaw.py`, `..._dot.py`, `..._default.py` (gradcheck +
 finite-difference references; the Brookshaw/Naive files also carry the
 2026-08-25 vector-field generalization tests).
@@ -117,14 +117,14 @@ No HVP exists for the Laplacian.
 
 ## Tests
 
-- `tests/operations/test_operations_core.py` — shape/finiteness
+- `tests/warp/operations/test_operations_core.py` — shape/finiteness
   (including the Dot-scheme scalar-field `ValueError`).
-- `tests/operations/test_operations_consistency.py` — scheme
+- `tests/warp/operations/test_operations_consistency.py` — scheme
   comparison on linear/quadratic fields.
-- `tests/operations/test_forward_mode_value_jvp.py` — value JVP.
-- `tests/operations/test_forward_mode_geometry_jvp_laplacian_*.py` —
+- `tests/warp/operations/test_forward_mode_value_jvp.py` — value JVP.
+- `tests/warp/operations/test_forward_mode_geometry_jvp_laplacian_*.py` —
   the four geometry JVPs, with and without CRK/renorm tangents.
-- `tests/operations/test_grid_modes.py` — adjacency vs grid parity.
+- `tests/warp/operations/test_grid_modes.py` — adjacency vs grid parity.
 
 ## See also
 

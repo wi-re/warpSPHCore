@@ -153,7 +153,7 @@ These shared limitations do not add a native capture rejection.
 Eager CPU/CUDA execution is qualified; a completely captured constructor,
 nonlinear reconstruction or evolution is not a promised graph interface.
 
-The production-path tests are `tests/operations/test_polyfit.py`,
+The production-path tests are `tests/warp/operations/test_polyfit.py`,
 `test_reconstruction.py` and `test_reconstruction_contracts.py`.
 `scripts/diagnostics/qualify_reconstruction.py` runs a periodic frozen-particle
 cubic MLS/LABFM advection ladder with analytic solution, conditioning, spatial
