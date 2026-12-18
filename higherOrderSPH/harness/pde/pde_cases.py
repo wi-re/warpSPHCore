@@ -189,7 +189,7 @@ def sedov_exact_density(positions: torch.Tensor, t: float,
 
 CASES: dict[str, PDECase] = {
     "tgv": PDECase(
-        name="tgv", module="warpSPH.cases.tgv", case_attr="tgvCase",
+        name="tgv", module="warpSPH.cases.periodic.tgv", case_attr="tgvCase",
         ke_nonincreasing=True,
         dim=2, metric="analytic",
         nx_ladder=[32, 48, 64, 96], t_star=2.0,
@@ -197,7 +197,7 @@ CASES: dict[str, PDECase] = {
         notes="primary order-of-convergence benchmark (smooth, exact solution)",
     ),
     "tgv-wc": PDECase(
-        name="tgv-wc", module="warpSPH.cases.tgvWeaklyCompressible",
+        name="tgv-wc", module="warpSPH.cases.periodic.tgvWeaklyCompressible",
         case_attr="tgvWeaklyCompressibleCase",
         ke_nonincreasing=True,
         dim=2, metric="analytic",
@@ -227,7 +227,7 @@ CASES: dict[str, PDECase] = {
               "(TGV_NOTES.md section 4)",
     ),
     "linearWave": PDECase(
-        name="linearWave", module="warpSPH.cases.linearWave",
+        name="linearWave", module="warpSPH.cases.compressible.linearWave",
         case_attr="linearWaveCase",
         dim=1, metric="analytic",
         nx_ladder=[100, 200, 400, 800], t_star=1.0,
@@ -235,7 +235,7 @@ CASES: dict[str, PDECase] = {
         notes="1D linear acoustic wave (smooth, exact solution)",
     ),
     "gresho": PDECase(
-        name="gresho", module="warpSPH.cases.greshoVortex",
+        name="gresho", module="warpSPH.cases.compressible.greshoVortex",
         case_attr="greshoVortexCase",
         ke_nonincreasing=True,
         dim=2, metric="reference",
@@ -247,7 +247,7 @@ CASES: dict[str, PDECase] = {
               "secondary column",
     ),
     "kelvinHelmholtz": PDECase(
-        name="kelvinHelmholtz", module="warpSPH.cases.kelvinHelmholtz",
+        name="kelvinHelmholtz", module="warpSPH.cases.compressible.kelvinHelmholtz",
         case_attr="kelvinHelmholtzCase",
         dim=2, metric="reference",
         nx_ladder=[32, 48, 64, 96], t_star=4.0,
@@ -255,7 +255,7 @@ CASES: dict[str, PDECase] = {
         notes="billow roll-up; vs finest-ladder reference",
     ),
     "sod": PDECase(
-        name="sod", module="warpSPH.cases.sod", case_attr="sodCase",
+        name="sod", module="warpSPH.cases.compressible.sod", case_attr="sodCase",
         dim=1, metric="reference",
         nx_ladder=[200, 400, 800, 1600], t_star=0.15,
         field="densities", exact=sod_exact_density,
@@ -266,7 +266,7 @@ CASES: dict[str, PDECase] = {
               "position stable to ~0.1 dx (sub-cell shifts)",
     ),
     "sedov": PDECase(
-        name="sedov", module="warpSPH.cases.sedov", case_attr="sedovCase",
+        name="sedov", module="warpSPH.cases.compressible.sedov", case_attr="sedovCase",
         dim=1, metric="reference",
         nx_ladder=[200, 400, 800, 1600], t_star=1.0,
         field="densities", exact=sedov_exact_density,

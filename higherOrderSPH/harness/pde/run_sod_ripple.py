@@ -151,7 +151,7 @@ def run(scheme: str = "CRKSPH", support: str = "KernelMeanSymmetric",
     """Run the Sod case and return (metrics, arrays). `case` lets an
     experiment pass a modified Case (e.g. a wrapped configureScheme)."""
     from warpSPH.runner import CaseSpec, run as run_case
-    from warpSPH.cases.sod import sodCase
+    from warpSPH.cases.compressible.sod import sodCase
     case = case or sodCase
     spec = CaseSpec(caseName="sod", scheme=scheme,
                     params=dict(case.params)).merged(**case.defaults)
