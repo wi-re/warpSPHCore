@@ -3,6 +3,7 @@ import importlib.util
 from pathlib import Path
 import sys
 import types
+from typing import Any
 import torch
 
 SOURCE=Path(__file__).resolve().parents[2]/'src/warpSPHCore/native/_type_config.py'
@@ -23,18 +24,23 @@ def test_native_independent_integer_widths_and_preconfiguration(monkeypatch):
         assert policy.get_torch_index_dtype()==getattr(torch,index)
         assert policy.get_torch_offset_dtype()==getattr(torch,offset)
         assert policy.get_torch_precision()==torch.float64
-    config=types.ModuleType('warpSPHCore_config');config.precision='single';config.dim=3;config.index_dtype='int32'
-    monkeypatch.setitem(sys.modules,'warpSPHCore_config',config)
-    policy=load()
-    assert policy.get_torch_precision()==torch.float32 and policy.get_dim()==3
-    assert policy.get_torch_index_dtype()==torch.int32
+    config = types.ModuleType('warpSPHCore_config')
+    config.precision = 'single'
+    config.index_dtype = 'int32'
+    config.offset_dtype = 'int64'
+    config.dim = 3
+    monkeypatch.setitem(sys.modules, 'warpSPHCore_config', config)
+    monkeypatch.setenv('warpSPHCore_DIM', 'invalid')
+    policy = load()
+    assert policy.get_torch_precision() == torch.float32
+    assert policy.get_torch_index_dtype() == torch.int32
+    assert policy.get_torch_offset_dtype() == torch.int64
+    assert policy.get_type_config()['neighbor_count_t'] == torch.int32
+    assert policy.get_dim() is Any
+    assert policy.get_type_config()['dim_t'] is Any
 
 
-def test_native_dynamic_dimension_accepts_preimport_typing_any(monkeypatch):
-    from typing import Any
-    config=types.ModuleType('warpSPHCore_config');config.precision='single'
-    monkeypatch.setitem(sys.modules,'warpSPHCore_config',config)
-    monkeypatch.delenv('warpSPHCore_DIM',raising=False)
-    for dim in (Any,'typing.Any','Any','dynamic',None):
-        config.dim=dim
-        assert load().get_dim() is Any
+def test_native_legacy_dimension_environment_is_ignored(monkeypatch):
+    monkeypatch.setitem(sys.modules, 'warpSPHCore_config', types.ModuleType('warpSPHCore_config'))
+    monkeypatch.setenv('warpSPHCore_DIM', '2')
+    assert load().dim_t is Any

@@ -1,17 +1,17 @@
-"""Central precision and dimension configuration for Warp SPH types.
+"""Central precision and integer-role configuration for Warp SPH types.
 
 Configure before importing `warpSPHCore` by setting environment variables:
 
 - `warpSPHCore_PRECISION`: one of `float16|half|float32|single|float64|double`
-- `warpSPHCore_DIM`: positive integer for fixed dimension, or `Any` for dynamic
 - `warpSPHCore_INDEX_DTYPE`: `int32` (default) or `int64` for particle IDs
 - `warpSPHCore_OFFSET_DTYPE`: `int32` (default) or `int64` for CSR addresses
 
 Defaults:
 
 - precision: `wp.float32`
-- dimension: `Any`
 - particle IDs and CSR offsets: `wp.int32`, independently configurable
+
+Warp specializes vector and matrix dimensions from kernel inputs.
 """
 
 from __future__ import annotations
@@ -50,39 +50,6 @@ def _resolve_precision(value: str | None):
     return _PRECISION_ALIASES[key]
 
 
-def _resolve_dim(value: str | int | None):
-    if value is None or (not isinstance(value, str) and not isinstance(value, int)):
-        return Any
-
-    if isinstance(value, int):
-        dim = value
-        if dim <= 0:
-            raise ValueError(
-                f"Invalid warpSPHCore_DIM={value}. Dimension must be a positive integer."
-            )
-        return dim
-    key = value.strip()
-    if key == "":
-        return Any
-
-    if key.lower() in {"any", "dynamic", "none", "*"}:
-        return Any
-
-    try:
-        dim = int(key)
-    except ValueError as exc:
-        raise ValueError(
-            f"Invalid warpSPHCore_DIM='{value}'. Expected a positive integer or 'Any'."
-        ) from exc
-
-    if dim <= 0:
-        raise ValueError(
-            f"Invalid warpSPHCore_DIM='{value}'. Dimension must be a positive integer."
-        )
-
-    return dim
-
-
 def _resolve_integer_type(value: str | None, setting: str):
     key = 'int32' if value is None or not str(value).strip() else str(value).strip().lower()
     if key not in ('int32', 'int64'):
@@ -96,18 +63,17 @@ def _load_pythonic_preconfig():
     except ModuleNotFoundError as error:
         if error.name != "warpSPHCore_config":
             raise
-        return None, None, None, None
+        return None, None, None
 
     precision = getattr(cfg, "precision", None)
-    dim = getattr(cfg, "dim", None)
-    return precision, dim, getattr(cfg, 'index_dtype', None), getattr(cfg, 'offset_dtype', None)
+    return precision, getattr(cfg, 'index_dtype', None), getattr(cfg, 'offset_dtype', None)
 
 
-_pre_precision, _pre_dim, _pre_index, _pre_offset = _load_pythonic_preconfig()
+_pre_precision, _pre_index, _pre_offset = _load_pythonic_preconfig()
 
 scalar_t: type = _resolve_precision(
     _pre_precision if _pre_precision is not None else os.getenv("warpSPHCore_PRECISION"))
-dim_t: int | Any = _resolve_dim(_pre_dim if _pre_dim is not None else os.getenv("warpSPHCore_DIM"))
+dim_t = Any
 index_t: type = _resolve_integer_type(
     _pre_index if _pre_index is not None else os.getenv('warpSPHCore_INDEX_DTYPE'),
     'index_dtype' if _pre_index is not None else 'warpSPHCore_INDEX_DTYPE')
@@ -118,7 +84,7 @@ neighbor_count_t: type = wp.int32
 
 
 def get_type_config() -> dict[str, object]:
-    """Return the active precision, dimension and integer-role types."""
+    """Return the active precision and integer-role types and the generic dimension alias."""
     return {
         "scalar_t": scalar_t,
         "dim_t": dim_t,
@@ -131,8 +97,8 @@ def get_precision() -> type:
     """Return the active scalar type."""
     return scalar_t
 
-def get_dim() -> int | Any:
-    """Return the active dimension type."""
+def get_dim() -> Any:
+    """Return the generic dimension alias."""
     return dim_t
 
 import torch

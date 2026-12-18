@@ -97,7 +97,6 @@ def configure(request):
     os.environ['warpSPHCore_PRECISION'] = request['precision']
     os.environ['WARPSPHCORE_BACKEND'] = request['backend']
     os.environ['WARPSPHCORE_OPERATORS'] = request.get('operator_backend') or request['backend']
-    os.environ['warpSPHCore_DIM'] = 'Any'
     os.environ['warpSPHCore_INDEX_DTYPE'] = request.get('index_dtype', 'int32')
     os.environ['warpSPHCore_OFFSET_DTYPE'] = request.get('offset_dtype', 'int64')
     os.environ['WARPSPHCORE_PROFILING'] = '0'  # Only enabled for the separate instrumented pass.

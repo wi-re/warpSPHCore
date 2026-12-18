@@ -3,7 +3,7 @@
 Usage:
 
     import warpSPHCore_config as swc
-    swc.configure(precision="float64", dim=2)
+    swc.configure(precision="float64")
 
     import warpSPHCore
 
@@ -17,17 +17,15 @@ from typing import Optional
 
 
 precision: Optional[str] = None
-dim: Optional[int | str] = None
 
 
 def configure(*, precision: Optional[str] = None, dim: Optional[int | str] = None) -> None:
-    """Set pre-import precision and dimension overrides.
+    """Set the precision override used at import.
 
-    Parameters are intentionally permissive and validated by
-    `warpSPHCore.type_config` when the package is imported.
+    The legacy ``dim`` keyword is ignored. Spatial dimension is inferred from
+    the inputs to each operation.
     """
     globals()["precision"] = precision
-    globals()["dim"] = dim
 
 
-__all__ = ["precision", "dim", "configure"]
+__all__ = ["precision", "configure"]
