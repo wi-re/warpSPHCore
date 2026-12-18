@@ -169,8 +169,9 @@ mode has the existing low-neighbor identity correction and zero tangent.
 kernel is deliberately CRK/grad-h-free, matching the "renorm alone
 first" scoping. A downstream operator can consume independently constructed
 CRK and renorm states/tangents together; this does not require constructing
-the covariance with a CRK-corrected gradient. Full-rank evidence is in
-`scripts/spikes/spike_forward_mode_tier2_renorm.py`; truncated-subspace and
+the covariance with a CRK-corrected gradient. The
+[dense forward-mode references](development-artifacts.md#dense-forward-mode-references)
+check full-rank covariance and inverse products. Truncated-subspace and
 composition regressions are listed below. All three traversal inputs,
 including omitted adjacency, are accepted.
 
@@ -191,10 +192,11 @@ that used to share this page — see
   `scripts/gradcheck/gradcheck_renorm_uniform_grid_native.py` — forward-value
   parity + `torch.autograd.gradcheck` across all three traversal
   inputs (gated by `tests/warp/operations/test_gradcheck_scripts.py`).
-- `scripts/spikes/spike_forward_mode_tier2_renorm.py` — the JVP, float64.
 - `tests/warp/operations/test_renorm_rank_jvp.py` — truncated-subspace rotation,
   selected spectral finite differences, repeated retained eigenvalues and
   low-neighbor zero tangents.
+- `scripts/gradcheck/gradcheck_tier2_jvp_gradient_renorm.py` — the
+  renormalization-corrected Gradient JVP and its reverse derivative.
 - `tests/warp/operations/test_capability_composition.py` — recomputed density,
   apparent-volume/CRK/renorm tangents through Gradient, and corrected SPH
   Dirichlet solves.

@@ -228,7 +228,7 @@ docs/                the Docusaurus wiki source (fluids.dev/warpSPHCore)
 notebooks/           example notebooks + their shared helper modules (demo_util.py, profile_util.py)
 scripts/
   gradcheck/         torch.autograd.gradcheck canary scripts, one per operator (run by tests/warp/operations/test_gradcheck_scripts.py)
-  spikes/            forward-mode JVP tier spikes (exploratory, gated the same way as gradcheck)
+  spikes/            six forward-mode JVP and HVP subprocess canaries
   diagnostics/       operation_matrix.py (forward-value sweep) and other ad hoc measurement tools
   benchmarks/        call-overhead and real-workload performance benchmarks
   repro/             standalone bug-reproduction scripts (illustrative, not gated)
@@ -276,4 +276,8 @@ On a CUDA host, `python scripts/diagnostics/run_cuda_gate.py` checks linalg,
 native pinv streams/graphs, neighbor rebuilds and tiled operators in separate
 float32 and float64 processes. It fails when CUDA is unavailable.
 
-The Warp suite includes `tests/warp/operations/test_gradcheck_scripts.py`, which runs every script under `scripts/gradcheck/` (plus the Tier-1/Tier-2 forward-mode spikes under `scripts/spikes/`) as a subprocess, since `warpSPHCore_PRECISION` is baked into every compiled kernel at first import and cannot change mid-process. For the forward-value diagnostic matrix and a quick smoke sweep, see `scripts/diagnostics/run_operation_matrix_sweep.sh --quick`.
+The Warp suite's `tests/warp/operations/test_gradcheck_scripts.py` runs the
+listed standalone gradchecks, kernel sanity check and six forward-mode
+canaries in separate FP64 subprocesses. Core fixes the Warp precision when
+it is first imported. See `scripts/diagnostics/run_operation_matrix_sweep.sh --quick`
+for the forward-value diagnostic sweep.

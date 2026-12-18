@@ -231,9 +231,10 @@ the CRK correction frozen while the geometry moves).
 - `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
   (and the divergence/curl/laplacian siblings) — the operators with
   `crkTangentState`, gradchecked end to end.
-- The stage-3 `torch.func.jvp` pattern is validated by
-  `scripts/spikes/spike_forward_mode_tier2_crk.py` (gated by
-  `tests/warp/operations/test_gradcheck_scripts.py`).
+- `tests/warp/operations/test_correction_numerics.py` checks coordinate
+  scaling, affine reproduction and factor derivatives across rank cases.
+  The standalone [dense CRK stage assembly](../development-artifacts.md#dense-forward-mode-references)
+  is available for manual derivation checks.
 
 ## See also
 

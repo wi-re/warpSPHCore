@@ -62,7 +62,7 @@ The operator, Krylov, and neighbor benchmark studies moved to
 Dehnen–Aly replication, additional reconstruction and convergence campaigns,
 and PDE case notes moved to `experiments/higher-order-sph/`.
 The reviewed transfer is on the local branch `codex/core-reduction-20261218`
-at research revision `cb6a57f9a91a6d7291037fead1fb5f2d65196a4a`. Both directories
+at research revision `6c79d570ddab74d72cded2f1371f6353a9953346`. Both directories
 have replay instructions for selecting Core source and external results.
 
 The original Core paths are preserved at Core revision
@@ -79,12 +79,33 @@ export WARPSPH_DEVELOPMENT_ROOT=/path/to/warpSPHDevelopment
 RESEARCH_REPO="$WARPSPH_DEVELOPMENT_ROOT/core/research/native-backend"
 REPLAY_ROOT="$(mktemp -d /tmp/warpsph-replay.XXXXXXXX)"
 RESEARCH_CHECKOUT="$REPLAY_ROOT/native-backend"
-git -C "$RESEARCH_REPO" worktree add --detach "$RESEARCH_CHECKOUT" cb6a57f9a91a6d7291037fead1fb5f2d65196a4a
+git -C "$RESEARCH_REPO" worktree add --detach "$RESEARCH_CHECKOUT" 6c79d570ddab74d72cded2f1371f6353a9953346
 ```
 
 For an independent clone, use `git clone --no-hardlinks "$RESEARCH_REPO"
 "$RESEARCH_CHECKOUT"` from the same variable setup, then run
-`git -C "$RESEARCH_CHECKOUT" checkout --detach cb6a57f9a91a6d7291037fead1fb5f2d65196a4a`.
+`git -C "$RESEARCH_CHECKOUT" checkout --detach 6c79d570ddab74d72cded2f1371f6353a9953346`.
+
+### Dense forward-mode references
+
+The five independent dense assembly probes from the paths below now use
+the same filenames under `experiments/forward-mode-references/` at the
+research revision above. Its README gives CPU FP64 replay commands with
+explicit Core source and `scripts/gradcheck/` paths.
+
+- `scripts/spikes/spike_forward_mode_tier2_density.py` — Density and Interpolate.
+- `scripts/spikes/spike_forward_mode_tier2_gradient.py` — Gradient, Divergence, Curl and Brookshaw Laplacian.
+- `scripts/spikes/spike_forward_mode_tier2_crk.py` — CRK volume, moments, factors and corrected Gradient.
+- `scripts/spikes/spike_forward_mode_tier2_renorm.py` — Renormalization covariance and inverse.
+- `scripts/spikes/spike_forward_mode_tier2_renorm_gradient.py` — Renormalization-corrected Gradient.
+
+Retrieve any original by using its path in the pinned Git snapshot.
+
+```sh
+git show 656b1147123b0d0a594017e3dd2897795af4d40d:scripts/spikes/spike_forward_mode_tier2_crk.py
+```
+
+The six selected forward-mode subprocess canaries still run from the Core checkout.
 
 ## Local archive
 

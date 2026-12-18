@@ -87,8 +87,10 @@ output). It is stage 2 of `computeCRKFactorsJVP`.
   analytic references.
 - `tests/warp/operations/test_forward_mode_geometry_jvp_gradient.py`
   (siblings) — through the full CRK-tangent pipeline.
-- `scripts/spikes/spike_forward_mode_tier2_crk.py` — the stage assembly,
-  float64, gated by `test_gradcheck_scripts.py`.
+- `tests/native/torch/test_crk_moments_contract.py` checks native moment
+  products against an independent displacement equation.
+- The standalone [dense CRK stage assembly](../development-artifacts.md#dense-forward-mode-references)
+  provides an independent FP64 reference for the stages.
 
 ## See also
 
