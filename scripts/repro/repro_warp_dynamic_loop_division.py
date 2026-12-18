@@ -56,9 +56,11 @@ The ONLY variable is *where the division by that sum happens*:
     variant "kernel" -- division happens in the calling @wp.kernel, one
                         level up, exactly like the docs' own l = sum / norm
 
-Both variants compute the identical forward value (y = 1 / sum(x)) and, by
-hand, the identical analytic gradient (dy/dx_i = -1 / sum(x)**2 for every i).
-"func" gets -inf gradients; "kernel" gets the correct ones. This holds even
+With zero initialization, both variants compute y = 1 / sum(x), with the
+analytic gradient dy/dx_i = -1 / sum(x)**2. The init 1.0 control instead
+computes y = 1 / (1 + sum(x)), with dy/dx_i = -1 / (1 + sum(x))**2.
+The PASS/FAIL rows compare gradients. The inside init 0.0 variant gets
+-inf gradients, while the outside variant gets the correct ones. This holds even
 for a loop with a SINGLE iteration (n=1) -- so it isn't about a long loop
 needing "replay" of many per-iteration intermediates (the division doesn't
 touch any per-iteration value at all, only the loop's final accumulated
@@ -206,8 +208,8 @@ def run(kernel, x_vals, analytic_grad_fn):
     return forward_value, dx, analytic_dx
 
 
-def analytic_reciprocal_grad(x_vals):
-    s = sum(x_vals)
+def analytic_reciprocal_grad(x_vals, initial=0.0):
+    s = initial + sum(x_vals)
     return torch.tensor([-1.0 / (s * s)] * len(x_vals), dtype=torch.float64)
 
 
@@ -257,7 +259,8 @@ def main():
     for n in (1, 3, 7):
         x_vals = [1.0 + 0.3 * i for i in range(n)]
         check("reciprocal, division INSIDE looped func (init 0.0)", kernel_divide_inside_init0, x_vals, analytic_reciprocal_grad)
-        check("reciprocal, division INSIDE looped func (init 1.0)", kernel_divide_inside_init1, x_vals, analytic_reciprocal_grad)
+        check("reciprocal, division INSIDE looped func (init 1.0)", kernel_divide_inside_init1, x_vals,
+              lambda values: analytic_reciprocal_grad(values, initial=1.0))
         check("reciprocal, division OUTSIDE (in kernel)", kernel_divide_outside, x_vals, analytic_reciprocal_grad)
         check("scale by constant, INSIDE looped func", kernel_scale_inside, x_vals, analytic_scale_grad)
         check("square, INSIDE looped func (nonlinear, no division)", kernel_square_inside, x_vals, analytic_square_grad)
