@@ -300,16 +300,22 @@ The suite was established and CPU-qualified before the GPU sweeps: 660 baseline 
 
 Retained tools:
 
-- [Workload and option definitions](../../scripts/benchmarks/_operator_cases.py), [qualification/timing runner](../../scripts/benchmarks/bench_core_operators.py) and [phase driver](../../scripts/benchmarks/run_operator_evaluation.py).
-- [Offline resources](../../scripts/benchmarks/survey_operator_resources.py), [untimed dispatch census](../../scripts/benchmarks/survey_operator_dispatch.py) and [live launch profiler](../../scripts/benchmarks/profile_sph_stages.py).
-- [Plotter](../../scripts/benchmarks/plot_core_operators.py), [sample/rate analyzer](../../scripts/benchmarks/analyze_core_scaling.py), [counter association/export tool](../../scripts/benchmarks/analyze_sph_counters.py) and [benchmark contract tests](../../tests/benchmarks/test_core_operator_suite.py).
+- [Workload and option definitions](../../scripts/benchmarks/_operator_cases.py), [qualification/timing runner](../../scripts/benchmarks/bench_core_operators.py).
+- [Offline resources](../../scripts/benchmarks/survey_operator_resources.py) and [live launch profiler](../../scripts/benchmarks/profile_sph_stages.py).
+- [Plotter](../../scripts/benchmarks/plot_core_operators.py), [counter association/export tool](../../scripts/benchmarks/analyze_sph_counters.py) and [benchmark contract tests](../../tests/warp/benchmarks/test_core_operator_suite.py).
+
+The phase driver, untimed dispatch census and sample/rate analyzer retain their
+original paths in Core revision `febf48a1f3073458a122512c1efb4fbf58bd1ae2`.
+For new studies, see `experiments/core-benchmarks/` in the
+[native research checkout](../docs/development-artifacts.md#december-2026-transfers).
+Use the original source-matched revision for old qualification manifests.
 
 For a bounded FP32 repeat:
 
 ```bash
 PYTHON=/home/lu26029/miniconda3/envs/warp/bin/python
-OUT=.tmp/operator-evaluation/repeat
-WARP_CACHE_PATH="$PWD/.tmp/operator-evaluation/pytest-warp-cache"   "$PYTHON" -m pytest tests/benchmarks -q
+OUT="$WARPSPH_DEVELOPMENT_ROOT/core/experiments/core-operator-evaluation/repeat-new"
+WARP_CACHE_PATH="$OUT/pytest-warp-cache" "$PYTHON" -m pytest --suite warp tests/warp/benchmarks -q
 warpSPHCore_PRECISION=float32 "$PYTHON" scripts/benchmarks/bench_core_operators.py benchmark   --device cuda:0 --dim 2 --ns 1024 4096 16384 65536 262144 1048576   --neighbors 25 55 110 220 --operations density interpolate gradient divergence curl laplacian covariance   --traversals adjacency grid --lanes 1 32 --keep-going --max-estimated-call-ms 1000   --output "$OUT/core-2d.json"
 "$PYTHON" scripts/benchmarks/plot_core_operators.py "$OUT/core-2d.json"   --neighbors 55 --output-dir "$OUT/figures"
 ```

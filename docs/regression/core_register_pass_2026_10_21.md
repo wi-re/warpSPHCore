@@ -128,15 +128,20 @@ commands and qualification logs live outside Git at:
 `../warpSPHDevelopment/core/experiments/core-register-pass-2026-10-21/`
 
 The archive manifest hashes the evidence. Probe reports include source hashes,
-precision, GPU/runtime versions and source-root identity. Use an isolated source
-root containing `src/warpSPHCore` to compare revisions:
+precision, GPU/runtime versions and source-root identity. The original script is
+at `scripts/benchmarks/probe_register_variants.py` in Core revision
+`febf48a1f3073458a122512c1efb4fbf58bd1ae2`. For new comparisons, use
+`experiments/core-benchmarks/` in the
+[native research checkout](../docs/development-artifacts.md#december-2026-transfers).
+Select a disposable Core source checkout and a fresh external run directory.
 
 ```bash
-python scripts/benchmarks/probe_register_variants.py \
-  --source-root /path/to/checkout --dim 3 --n 262144 \
+OUT="$WARPSPH_DEVELOPMENT_ROOT/core/experiments/core-register-pass/new-run"
+python "$RESEARCH_CHECKOUT/experiments/core-benchmarks/probe_register_variants.py" \
+  --core-root /path/to/disposable/core --dim 3 --n 262144 \
   --operations density gradient covariance crk_moments \
   --traversals adjacency grid --lanes 1 32 \
-  --variants runtime traversal policy lean cap64 --output /path/to/results.json
+  --variants runtime traversal policy lean cap64 --output "$OUT/register.json"
 
 warpSPHCore_PRECISION=float64 python scripts/gradcheck/gradcheck_crk_moments_dimensions.py
 ```

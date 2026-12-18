@@ -13,10 +13,10 @@ All generated evidence for this session is in [`/home/lu26029/dev/warpSPHDevelop
 | [`_operator_cases.py`](../../scripts/benchmarks/_operator_cases.py) | Shared workloads, option matrix, physical pair counts, output checks |
 | [`bench_core_operators.py`](../../scripts/benchmarks/bench_core_operators.py) | Import-only planning, CPU/CUDA qualification, explicit CUDA timing and profiling ranges |
 | [`survey_operator_resources.py`](../../scripts/benchmarks/survey_operator_resources.py) | Offline CUDA compilation, physical register allocation, stack, spill, shared-memory reports and occupancy ceilings |
-| [`survey_operator_dispatch.py`](../../scripts/benchmarks/survey_operator_dispatch.py) | Untimed CPU census of Torch dispatcher operations and Warp launch requests |
+| `survey_operator_dispatch.py` (research) | Untimed CPU census of Torch dispatcher operations and Warp launch requests |
 | [`plot_core_operators.py`](../../scripts/benchmarks/plot_core_operators.py) | PNG/SVG timing and throughput graphs, IQR bands, raw-point/provenance manifest; accepts earlier benchmark schemas |
-| [`run_operator_evaluation.py`](../../scripts/benchmarks/run_operator_evaluation.py) | Separate precision/dimension processes; defaults to plans; gates timing on current source-matched qualification |
-| [`test_core_operator_suite.py`](../../tests/benchmarks/test_core_operator_suite.py) | Work-count, option, compiler-parser, occupancy-model and plot-denominator contracts |
+| `run_operator_evaluation.py` (research) | Separate precision/dimension processes; defaults to plans; gates timing on current source-matched qualification |
+| [`test_core_operator_suite.py`](../../tests/warp/benchmarks/test_core_operator_suite.py) | Work-count, option, compiler-parser, occupancy-model and plot-denominator contracts |
 
 The baseline plan has **4,334 cases**: 1,182 per precision in 2D and 985 per precision in 3D. Particle counts are 1,024 through 1,048,576 in 2D and 512 through 2,097,152 in 3D. Neighbor targets are 25, 55, 110, 220; traversal is prebuilt CSR or prebuilt compact hash grid; lane settings are 1 and 32. Local matrix tests are deduplicated across irrelevant topology and neighbor options. Plans are saved in `plans/` and can be generated with a Python installation that has neither Torch nor Warp.
 
@@ -130,21 +130,30 @@ The [current report](core_operator_scaling_2026_10_21.md) contains fresh timing,
 
 ## Reproduction
 
-Use the existing environment and explicit output paths. The tools never schedule or start a later timing sweep automatically.
+The original coordinator and dispatch survey are in Core revision
+`febf48a1f3073458a122512c1efb4fbf58bd1ae2` at their recorded paths. Existing
+qualification manifests match the original source set. For a new evaluation,
+use the coordinator in `experiments/core-benchmarks/` of the
+[native research checkout](../docs/development-artifacts.md#december-2026-transfers)
+with an explicit Core source checkout and external output directory.
+Timing remains an explicit phase.
 
 ```bash
 PYTHON=/home/lu26029/miniconda3/envs/warp/bin/python
 PTXAS=/home/lu26029/miniconda3/envs/warp/bin/ptxas
-OUT=.tmp/operator-evaluation
+CORE=/path/to/warpSPHCore
+OUT="$WARPSPH_DEVELOPMENT_ROOT/core/experiments/core-operator-evaluation/new-run"
 
-WARP_CACHE_PATH="$PWD/$OUT/pytest-warp-cache" "$PYTHON" -m pytest tests/benchmarks -q
-"$PYTHON" scripts/benchmarks/run_operator_evaluation.py --stage plan --output-dir "$OUT/plans"
-"$PYTHON" scripts/benchmarks/run_operator_evaluation.py --stage validate --output-dir "$OUT"
-"$PYTHON" scripts/benchmarks/run_operator_evaluation.py --stage resources --ptxas "$PTXAS" --output-dir "$OUT"
+cd "$CORE"
+
+WARP_CACHE_PATH="$OUT/pytest-warp-cache" "$PYTHON" -m pytest --suite warp tests/warp/benchmarks -q
+"$PYTHON" "$RESEARCH_CHECKOUT/experiments/core-benchmarks/run_operator_evaluation.py" --core-root "$CORE" --stage plan --output-dir "$OUT/plans"
+"$PYTHON" "$RESEARCH_CHECKOUT/experiments/core-benchmarks/run_operator_evaluation.py" --core-root "$CORE" --stage validate --output-dir "$OUT"
+"$PYTHON" "$RESEARCH_CHECKOUT/experiments/core-benchmarks/run_operator_evaluation.py" --core-root "$CORE" --stage resources --ptxas "$PTXAS" --output-dir "$OUT"
 
 # Explicit later phase, once the GPU is available. Source-matched qualification
 # in OUT is required by the driver. No linear solves are invoked.
-"$PYTHON" scripts/benchmarks/run_operator_evaluation.py --stage benchmark --output-dir "$OUT"
+"$PYTHON" "$RESEARCH_CHECKOUT/experiments/core-benchmarks/run_operator_evaluation.py" --core-root "$CORE" --stage benchmark --output-dir "$OUT"
 "$PYTHON" scripts/benchmarks/plot_core_operators.py "$OUT/benchmark-2d-float32.json" \
   --neighbors 55 --output-dir "$OUT/figures-2d-float32-55"
 ```

@@ -116,8 +116,12 @@ candidates for a separate stage-level CPU profile and parallel implementation.
 
 Use `scripts/benchmarks/bench_backends.py --precision float32|float64`; the primary
 Warp/native Torch paths are now the default and need no standalone bridge.
-`analyze_optimization.py` exports every matched before/after case and generates
-the CPU/GPU comparison. `analyze_backends.py` generates per-dimension scaling
+`analyze_optimization.py` exports matched before/after cases and generates the
+CPU/GPU comparison. Its original source is at
+`scripts/benchmarks/analyze_optimization.py` in Core revision
+`febf48a1f3073458a122512c1efb4fbf58bd1ae2`. For new comparisons, use the
+copy under `experiments/core-benchmarks/` in the
+[native research checkout](../docs/development-artifacts.md#december-2026-transfers). `analyze_backends.py` generates per-dimension scaling
 graphs and labels the selected precision correctly. Detailed commands are in
 `scripts/benchmarks/native/README.md`.
 
