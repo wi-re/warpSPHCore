@@ -98,7 +98,7 @@ methodological completeness of the adjoint SPH scheme -- Naive calls
 so stating its Tier-2 JVP completes the adjoint of the SPH Laplacian in general, not
 just the one scheme every current consumer happens to use; Naive is nonetheless a
 real, wired-in scheme (not hypothetical), so this is a genuine adjoint, not a
-derivation of dead code. `scripts/spike_forward_mode_tier2_laplacian_naive.py`
+derivation of dead code. The [historical Naive Laplacian spike](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/spikes/spike_forward_mode_tier2_laplacian_naive.py)
 assembles it from two new kernel-level building blocks (`sphKernelLaplacianGradient_`,
 `sphKernelLaplacianDkDh_`, `kernels/laplacian.py`) validated against `wp.Tape` in
 `kernel_sanity_native.py`'s new Section K, then chain-ruled through

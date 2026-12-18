@@ -172,12 +172,9 @@ def sphKernelLaplacianJVP_ij(
     for the Naive Laplacian). Built from `sphKernelLaplacianGradient_`
     (`d(sphKernelLaplacian_)/dx`) and `sphKernelLaplacianDkDh_`
     (`d(sphKernelLaplacian_)/dh`), both already validated against `wp.Tape`
-    (`kernel_sanity_native.py` Section K). Ported byte-for-byte from
-    `scripts/spikes/spike_forward_mode_tier2_laplacian_naive.py`'s already-validated
-    `_kernelLaplacianJVP` (`rel_err ~1e-9` in float64 against `warpOperation`'s
-    own reverse-mode Jacobian, for every `GradientScheme`/`SupportScheme`
-    combination, including the KernelMeanSymmetric-vs-SuperSymmetric
-    genuinely-differ check)."""
+    (`kernel_sanity_native.py` Section K). The Naive geometry-JVP tests
+    check the production operator against its reverse-mode Jacobian and
+    exercise the different KernelMeanSymmetric and SuperSymmetric paths."""
     # Lattice-normalisation correction; 1.0 unless enabled (kernels/properties.py).
     norm = resolveNormalization(kernelProperties)
     if kernelProperties.supportMode == wp.static(SupportScheme.SuperSymmetric.value):

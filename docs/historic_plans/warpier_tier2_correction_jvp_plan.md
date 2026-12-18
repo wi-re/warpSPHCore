@@ -163,7 +163,7 @@ tangent counterpart through the four `gradientWeightsJVP`-consuming `wp_<op>JVP.
 `wp_interpolateJVP.py`, and relax `operations.py`'s `queryVolumes is not None` rejection
 (`operations.py:339-344`) for the five value-having operators.
 
-**Validation:** a short `scripts/spike_forward_mode_tier2_volume.py` (mirrors this repo's own
+**Validation:** the [historical apparent-volume spike](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/spikes/spike_forward_mode_tier2_volume.py) (mirrors this repo's own
 discipline of a spike before production wiring, even though the content is short since there's no new
 math to derive) plus `useVolume=True` cases added to each affected `scripts/gradcheck_tier2_jvp_<op>.py`,
 comparing against `torch.autograd.functional.jacobian` on production

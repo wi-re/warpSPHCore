@@ -48,13 +48,13 @@ independent of the full benchmark harness (each runnable standalone, `warp` cond
 sibling `warpSPH` repo checked out per this workspace's `dev/{warpSPHCore,warpSPH,warpSPHIntegrators}`
 layout):
 
-- `scripts/spike_jvp_wave_case_overhead_profile.py` — confirms 0/212 `warpOperationJVP` calls ever
+- [`spike_jvp_wave_case_overhead_profile.py`](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/spikes/spike_jvp_wave_case_overhead_profile.py) — confirms 0/212 `warpOperationJVP` calls ever
   have a live geometry tangent in this benchmark (Fix 1's caveat), and profiles an isolated dual
   Laplacian(u,u) call against two plain calls (the "1.9x, 12 `zeros_like`/`empty_like` per call"
   finding below).
-- `scripts/spike_jvp_dual_wrapping_alternatives.py` — the two ruled-out "wrap more as dual"
+- [`spike_jvp_dual_wrapping_alternatives.py`](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/spikes/spike_jvp_dual_wrapping_alternatives.py) — the two ruled-out "wrap more as dual"
   directions (cached-zero tangents, all-live tangents) and the all-zero-tangent-dual crash repro.
-- `scripts/spike_jvp_unpack_dual_pruning_mechanism.py` — the `unpack_dual` correctness/cost
+- [`spike_jvp_unpack_dual_pruning_mechanism.py`](https://github.com/wi-re/warpSPHCore/blob/74035f236057a45b68d1615789e53dc6e12ed695/scripts/spikes/spike_jvp_unpack_dual_pruning_mechanism.py) — the `unpack_dual` correctness/cost
   validation Phase 1 depends on.
 
 ## What's already fixed this session
