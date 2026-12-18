@@ -3,19 +3,8 @@
 import pytest
 import torch
 
+from _solver_fixtures import device, dtype
 from warpSPHCore.linalg import BiCGStabWorkspace, BlockJacobiPreconditioner, Status, bicgstab
-
-
-@pytest.fixture(params=['cpu', 'cuda'])
-def device(request):
-    if request.param == 'cuda' and not torch.cuda.is_available():
-        pytest.skip('requires CUDA')
-    return request.param
-
-
-@pytest.fixture(params=[torch.float32, torch.float64])
-def dtype(request):
-    return request.param
 
 
 @pytest.fixture(params=[False, True], ids=['eager', 'cached'])

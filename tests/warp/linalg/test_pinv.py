@@ -6,6 +6,7 @@ import torch
 import warp as wp
 
 
+from _solver_fixtures import device
 from warpSPHCore.linalg import applyPinv, pinvSymmetric
 from warpSPHCore import get_torch_precision
 from warpSPHCore._backend import OPERATORS
@@ -14,13 +15,6 @@ from warpSPHCore._backend import OPERATORS
 @pytest.fixture(scope='module', autouse=True)
 def _init_warp_once():
     wp.init()
-
-
-@pytest.fixture(params=['cpu', 'cuda'])
-def device(request):
-    if request.param == 'cuda' and not torch.cuda.is_available():
-        pytest.skip('CUDA not available')
-    return request.param
 
 
 def _matrices(dim, n=6000, seed=0, device='cpu'):

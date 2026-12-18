@@ -3,14 +3,8 @@
 import pytest
 import torch
 
+from _solver_fixtures import device
 from warpSPHCore.linalg import BiCGStabWorkspace, CGWorkspace, Status, bicg, bicgstab, cg
-
-
-@pytest.fixture(params=['cpu', 'cuda'])
-def device(request):
-    if request.param == 'cuda' and not torch.cuda.is_available():
-        pytest.skip('CUDA not available')
-    return request.param
 
 
 @pytest.fixture(params=['cg', 'cg_native', 'bicg', 'bicgstab', 'bicgstab_native'])

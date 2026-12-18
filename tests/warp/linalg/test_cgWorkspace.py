@@ -3,14 +3,8 @@
 import pytest
 import torch
 
+from _solver_fixtures import device
 from warpSPHCore.linalg import CGWorkspace, Status, cg
-
-
-@pytest.fixture(params=['cpu', 'cuda'])
-def device(request):
-    if request.param == 'cuda' and not torch.cuda.is_available():
-        pytest.skip('requires CUDA')
-    return request.param
 
 
 @pytest.mark.parametrize('dtype', [torch.float32, torch.float64])
