@@ -1,6 +1,71 @@
-"""Full-rank factor pipelines with a physical boundary-only volume stencil."""
+"""CRK factor-pipeline fixtures and independent moment references."""
+import math
+
 import torch
 import warpSPHCore as sph
+
+
+def check_coordinate_scale_and_products(device):
+    dtype = sph.get_torch_precision()
+    xy = torch.tensor([[-.375, -.25], [-.25, .125], [-.125, .375], [.125, -.375],
+                       [.25, .25], [.375, -.125]], dtype=dtype, device=device)
+    h = xy.new_full((len(xy),), 1.25)
+    direction = xy.new_tensor([[1., 0.], [-.5, .25], [0., 1.], [.25, -.5], [-1., 0.], [.5, -.25]]) / 16
+    n = len(xy)
+    indices = torch.arange(n, device=device)
+    graph = sph.AdjacencyList(None, indices.to(sph.get_torch_index_dtype()).repeat(n),
+        torch.full((n,), n, device=device, dtype=torch.int32),
+        indices.to(sph.get_torch_offset_dtype()) * n, n, n, numEdges=n*n)
+    kernel = sph.KernelFunctions.Wendland2
+    properties = sph.OperationProperties(kernel, operation=sph.WarpOperation.Interpolate,
+                                         supportMode=sph.SupportScheme.Scatter)
+
+    def dense_coefficients(positions):
+        # Independently solve all constant/linear constraints together.
+        # The dense reference uses the analytic compact Wendland2 shape.
+        delta = positions[:, None] - positions[None, :]
+        q = delta.norm(dim=-1) / 1.25
+        w = (7 / math.pi) / 1.25**2 * (1 - q).clamp_min(0)**4 * (1 + 4*q)
+        basis = torch.cat((torch.ones_like(w[..., None]), delta), dim=-1)
+        moment = torch.einsum('ij,ija,ijb->iab', w / w.sum(1), basis, basis)
+        rhs = moment.new_tensor([1., 0., 0.]).expand(n, 3)
+        coefficient = torch.linalg.solve(moment, rhs.unsqueeze(-1)).squeeze(-1)
+        return torch.cat((coefficient[:, :1], coefficient[:, 1:] / coefficient[:, :1]), dim=1)
+
+    xy_ref = xy.double().requires_grad_()
+    expected, d_expected = torch.autograd.functional.jvp(
+        dense_coefficients, xy_ref, direction.double())
+    seeds = torch.linspace(-.4, .8, 3*n, device=device, dtype=dtype).reshape(n, 3)
+    expected_bar, = torch.autograd.grad(dense_coefficients(xy_ref), xy_ref, seeds.double())
+    assert d_expected.abs().amax() > .01
+    assert expected_bar.abs().amax() > .01
+
+    tol = 2e-5 if dtype == torch.float32 else 4e-12
+    kinds = torch.zeros(n, device=device, dtype=torch.int32)
+    for scale in (1., 2.**-12):
+        # Scale positions, support and masses together. Convert the pullback
+        # from physical lengths to the reference coordinate units below.
+        positions = (xy * scale).requires_grad_()
+        p = sph.ParticleState(positions, h * scale, torch.full_like(h, scale**2),
+                              kinds, torch.ones_like(h))
+        domain = sph.DomainDescription(xy.new_full((2,), -scale), xy.new_full((2,), scale),
+                                       torch.zeros(2, device=device, dtype=torch.bool), 2)
+        volume, _, correction = sph.computeCRKFactors(p, domain, kernel, adjacency=graph)
+        actual = torch.cat((correction.A[:, None], correction.B * scale), dim=1)
+        torch.testing.assert_close(actual.double(), expected, rtol=tol, atol=tol)
+        actual_bar, = torch.autograd.grad(actual, positions, seeds)
+        torch.testing.assert_close(actual_bar.double() * scale, expected_bar, rtol=tol, atol=tol)
+
+        tangent = sph.ParticleTangentState(direction * scale, None, None)
+        _, _, _, product = sph.computeCRKFactorsJVP(
+            p, domain, kernel, tangent, adjacency=graph, referenceTangentState=tangent)
+        actual_product = torch.cat((product.A[:, None], product.B * scale), dim=1)
+        torch.testing.assert_close(actual_product.double(), d_expected, rtol=tol, atol=tol)
+
+        for field in (torch.ones_like(h), 1 + xy @ xy.new_tensor([1., 2.])):
+            interpolated = sph.warpOperation(p, properties, domain, referenceValues=field,
+                referenceVolumes=volume, adjacency=graph, crkState=correction)
+            torch.testing.assert_close(interpolated, field, rtol=tol, atol=tol)
 
 
 def case(device, dimension=2, dtype=torch.float64, kernel=None, *, consistency=False):

@@ -14,6 +14,52 @@ from warpSPHCore.crk.crk_terms import computeCRKTermsWarp
 from warpSPHCore.crk import computeCRKFactors, computeCRKFactorsJVP
 from warpSPHCore.renorm import computeRenormalizationMatrices, computeRenormalizationMatricesJVP
 from warpSPHCore.type_config import get_torch_precision
+from _support.crk_factors_contract import check_coordinate_scale_and_products
+
+
+def test_crk_coordinate_scale_and_products(device):
+    check_coordinate_scale_and_products(device)
+
+
+@pytest.mark.parametrize('dim', [2, 3])
+def test_crk_spatial_rank_cutoff_and_rejected_derivatives(device, dim):
+    dtype = get_torch_precision()
+    eps = torch.finfo(dtype).eps
+    # These diagonal systems have known singular values independently of
+    # the solve. Use ratios on both sides of d*eps, away from rounding ties.
+    spectra = torch.ones((5, dim), device=device, dtype=torch.float64)
+    spectra[:, -1] = spectra.new_tensor([.25, 4*dim*eps, dim*eps/4, 0., .25])
+    base = torch.diag_embed(spectra)
+    rotation = torch.eye(dim, device=device, dtype=torch.float64)
+    rotation[-2:, -2:] = base.new_tensor([[.6, -.8], [.8, .6]])
+    transformed = rotation @ base @ rotation.T
+    scales = base.new_tensor([1., 2.**-12, 2.**12])
+    matrices = (torch.cat((base, transformed))[None] * scales[:, None, None, None])
+    matrices = matrices.reshape(-1, dim, dim).to(dtype).requires_grad_()
+    m0 = matrices.new_full((len(matrices),), 2.).requires_grad_()
+    m1 = matrices.new_zeros((len(matrices), dim)).requires_grad_()
+    count = torch.tensor([8, 8, 8, 8, 1], dtype=torch.int32, device=device).repeat(6)
+    rejected = torch.tensor([False, False, True, True, True], device=device).repeat(6)
+    dm1 = rejected[:, None] * torch.full_like(m1, .125)
+
+    def coefficients(m0, m1, m2):
+        return computeCRKTermsWarp(
+            m0, m1, m2, torch.zeros_like(m1), torch.zeros_like(m2), m2.new_zeros((*m2.shape, dim)),
+            count, torch.ones_like(m0))
+
+    outputs, products = torch.autograd.functional.jvp(
+        coefficients, (m0, m1, matrices), (torch.ones_like(m0), dm1, torch.ones_like(matrices)))
+    expected_a = m0.new_tensor([.5, .5, 1., 1., 1.]).repeat(6)
+    expected_da = m0.new_tensor([-.25, -.25, 0., 0., 0.]).repeat(6)
+    torch.testing.assert_close(outputs[0], expected_a, rtol=0, atol=0)
+    torch.testing.assert_close(products[0], expected_da, rtol=0, atol=0)
+    for value in (*outputs[1:], *products[1:]):
+        torch.testing.assert_close(value, torch.zeros_like(value), rtol=0, atol=0)
+    bars = torch.autograd.grad(sum(out.sum() for out in coefficients(m0, m1, matrices)),
+                               (m0, m1, matrices))
+    torch.testing.assert_close(bars[0], expected_da, rtol=0, atol=0)
+    torch.testing.assert_close(bars[1][rejected], torch.zeros_like(bars[1][rejected]), rtol=0, atol=0)
+    torch.testing.assert_close(bars[2], torch.zeros_like(bars[2]), rtol=0, atol=0)
 
 
 @pytest.mark.parametrize('spectrum', list(permutations([1., -3., 2.])))

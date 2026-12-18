@@ -752,13 +752,17 @@ admitted-edge convention, including zero-weight edges in a supplied broad list.
 
 All particle-pair passes use the shared prepare/accumulate/finalize interface;
 volume reciprocals and diagnostic ratios run once per query. CPU scheduling and
-GPU stream/device ownership use Torch. No CSR scans, host readbacks or primal
-scatter atomics are added. The factor algebra retains its numerical limiter and
+GPU stream/device ownership use Torch. With supplied adjacency, the pair passes
+avoid CSR scans, host readbacks and primal scatter atomics. The factor algebra
+retains its numerical limiter and
 Torch derivatives. The native volume/moment/diagnostic passes now provide manual
 first-order JVP/VJP, so the complete preparation pipeline is differentiable.
-The determinant/count/Schur limiter masks are fixed decisions for AD. Inactive
-identity-correction branches have zero coefficient derivative; crossing a limiter
-threshold or changing rank is not a smooth derivative contract.
+The spatial rank, neighbor count and Schur limiter masks are fixed decisions for
+AD. The shared Torch singular-value rank check performs a host read on the
+qualified CUDA runtime, so complete factor preparation uses eager execution.
+The separate fixed-CSR preparation operator products retain their capture
+scope. Inactive identity-correction branches have zero coefficient derivative.
+Limiter and rank crossings are nonsmooth.
 
 Run `scripts/examples/native_corrected.py --device cpu` (or `cuda`) with the
 native backend selected for preparation and all six corrected core primals.

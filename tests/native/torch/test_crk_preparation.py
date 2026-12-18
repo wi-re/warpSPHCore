@@ -5,8 +5,13 @@ import sys
 import pytest
 import torch
 import warpSPHCore as sph
+from _support.crk_factors_contract import check_coordinate_scale_and_products
 from _support.operators import fixture, normalization
 from _support.kernels import shape
+
+
+def test_crk_coordinate_scale_and_products(device):
+    check_coordinate_scale_and_products(device)
 
 
 def full_csr(q, r, index_dtype=torch.int32, offset_dtype=torch.int64):

@@ -114,26 +114,27 @@ The correction stages and diagnostic use dual-path adjacency/grid kernels:
    B_i = -M_i^{-1} m_{1,i},
    $$
 
-   with $M_i^{-1} = \mathrm{pinv}(M_i)$ and the gradient terms
+   with $M_i^{-1}$ evaluated on resolved rows and the gradient terms
    $\nabla A_i$, $\nabla B_i$ by the product rule through the
    $dm_{\ell}/d\gamma$ sums (the exact einsums are in
    `crk/crk_terms.py`).
 
-   **Limiter:** particles with fewer than 2 neighbors or a singular
-   moment matrix ($|m_{2,\mathrm{det}}| < 10^{-14}$) fall back to the
-   *identity* correction $A_i = 1$, $B_i = 0$, $\nabla A_i = 0$,
-   $\nabla B_i = 0$ — the uncorrected kernel. A warning is printed with
-   the count.
+   **Limiter:** particles with fewer than 2 neighbors, nonfinite spatial
+   moments, or unresolved spatial rank receive the identity correction
+   $A_i = 1$, $B_i = 0$, $\nabla A_i = 0$, $\nabla B_i = 0$.
+   Spatial rank requires $\sigma_{\min}(M_i) > d\,\epsilon\,\sigma_{\max}(M_i)$,
+   where $d$ is the spatial dimension and $\epsilon$ is machine epsilon for
+   the moment dtype. The ratio of singular values is dimensionless.
 
    The limiter also rejects a nonfinite or unresolved Schur complement
-   `s = m0 - m1ᵀ pinv(m2) m1`: `s <= 32*eps*(abs(m0)+abs(projection))`,
-   where `projection = m1ᵀ pinv(m2) m1` and `eps` is the tensor dtype's
+   `s = m0 - m1ᵀ inverse(m2) m1`: `s <= 32*eps*(abs(m0)+abs(projection))`,
+   where `projection = m1ᵀ inverse(m2) m1` and `eps` is the tensor dtype's
    machine epsilon. This detects singular augmented moment constraints even
    when `m2` is invertible, such as reference points on an affine plane away
    from the query. Rejected rows use finite constant algebra before division
-   and have zero tangents/adjoints. The existing neighbor/determinant cutoffs
-   remain in force. The guard is a numerical fallback, not a conditioning
-   certificate for every accepted stencil; crossings are nonsmooth.
+   and have zero tangents and adjoints. These tests select the numerical
+   branch. Accuracy can degrade as an accepted stencil approaches the
+   threshold, and crossings are nonsmooth.
 
 4. **Diagnostic density** — the CRK-corrected consistency density
    [CRK density](crk-density).
@@ -170,6 +171,10 @@ through it is exact. `create_graph=True` is required so
 $dA, dB, d\mathrm{grad}A, d\mathrm{grad}B$ stay differentiable back to
 positions/supports for whole-pipeline gradcheck. The diagnostic
 `crk_density` is not computed (no consumer in the JVP path).
+
+The shared Torch singular-value check requires a host read on the qualified
+CUDA runtime, so complete factor preparation is an eager operation. The
+separately prepared volume and moment products have their own capture scope.
 
 For distinct populations, reference-volume tangents also use the
 reference-to-reference estimate. Supply the reference geometry tangent

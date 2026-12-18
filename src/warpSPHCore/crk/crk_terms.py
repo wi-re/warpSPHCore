@@ -7,12 +7,23 @@ def computeCRKTerms(m_0, m_1, m_2, dm_0dgamma, dm_1dgamma, dm_2dgamma,
     """Return A, B, gradA and gradB; derivative axes precede component axes.
 
     The existing limiter returns the identity correction for fewer than two
-    samples, near-singular spatial moments or a degenerate augmented system.
-    Its masks stay on the tensor device. ``supports`` retains the shared call
-    signature; the current limiter uses the moment determinant directly.
+    samples, unresolved spatial moments or a degenerate augmented system.
+    The masks stay on the tensor device. ``supports`` retains the shared call
+    signature.
     """
-    identity = torch.eye(m_2.shape[-1], dtype=m_2.dtype, device=m_2.device)
-    mask = (num_nbrs < 2) | (torch.det(m_2).abs() < 1e-14)
+    dim = m_2.shape[-1]
+    identity = torch.eye(dim, dtype=m_2.dtype, device=m_2.device)
+    moment = m_2.detach()
+    scale = moment.abs().amax(dim=(-2, -1))
+    mask = (num_nbrs < 2) | ~torch.isfinite(scale) | (scale == 0)
+    # Resolve rank at the same relative singular-value cutoff as pinv's
+    # default. Normalizing controls the arithmetic range without selecting
+    # a physical length unit. Rank decisions do not carry derivatives.
+    normalized = torch.where(mask[:, None, None], identity, moment)
+    normalized = normalized / torch.where(mask, 1., scale)[:, None, None]
+    singular_values = torch.linalg.svdvals(normalized)
+    cutoff = dim * torch.finfo(m_2.dtype).eps * singular_values[:, 0]
+    mask = mask | ~(singular_values[:, -1] > cutoff)
 
     def safe_moments(mask, m0, m1, m2, dm0, dm1, dm2):
         # Make inactive algebra finite before reciprocals/inverses, including
@@ -26,7 +37,10 @@ def computeCRKTerms(m_0, m_1, m_2, dm_0dgamma, dm_1dgamma, dm_2dgamma,
 
     m_0, m_1, m_2, dm_0dgamma, dm_1dgamma, dm_2dgamma = safe_moments(
         mask, m_0, m_1, m_2, dm_0dgamma, dm_1dgamma, dm_2dgamma)
-    inverse = torch.linalg.pinv(m_2)
+    # Differentiate the full-rank inverse only. Identity substitution keeps
+    # discarded rows finite through both the solve and its backward.
+    safe_scale = torch.where(mask, 1., scale)[:, None, None]
+    inverse = torch.linalg.inv_ex(m_2 / safe_scale, check_errors=False).inverse / safe_scale
     projection = torch.einsum('nij,ni,nj->n', inverse, m_1, m_1)
     schur = m_0 - projection
     # Invertible spatial moments can still have dependent constant/linear

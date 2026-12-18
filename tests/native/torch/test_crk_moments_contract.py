@@ -218,16 +218,16 @@ def test_nondefault_stream_capture_replay_with_reverse(device, dimension, mode):
 
 @pytest.mark.gpu
 @pytest.mark.parametrize('dimension', [1,2,3])
-def test_factor_capture_matches_shared_torch_pseudoinverse_limit(device, dimension):
+def test_factor_capture_matches_shared_torch_singular_value_limit(device, dimension):
     if device != 'cuda': pytest.skip('CUDA execution contract')
     import gc
     from _support.crk_factors_contract import case as factor_case
     values, functions = factor_case(device, dimension, torch.float32)
-    matrix = (torch.eye(dimension, device=device)[None]*2).requires_grad_()
-    # The shared coefficient solve calls this same Torch pseudoinverse in
+    matrix = torch.eye(dimension, device=device)[None] * 2
+    # The shared spatial rank check calls this same Torch singular-value routine in
     # both backends. Diagnose that primitive directly as well as the complete
     # native fixed-CSR pipeline; do not add a native first-order/capture guard.
-    for run in (lambda: torch.linalg.pinv(matrix), lambda: functions('native')(*values)):
+    for run in (lambda: torch.linalg.svdvals(matrix), lambda: functions('native')(*values)):
         stream = torch.cuda.Stream(); stream.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(stream):
             for _ in range(2): run()
