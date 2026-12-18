@@ -30,6 +30,17 @@ from harness.metrics import (REF_ORDER_MIN, SATURATION_RATIO,  # noqa: E402
                              observed_order, reference_corrected_order)
 from harness import conditioning  # noqa: E402
 from harness import test_fields  # noqa: E402
+from harness.report import new_run_directory  # noqa: E402
+
+
+def test_default_output_allocates_unique_external_runs(tmp_path, monkeypatch):
+    monkeypatch.setenv("WARPSPH_DEVELOPMENT_ROOT", str(tmp_path))
+    first = new_run_directory("baseline")
+    second = new_run_directory("baseline")
+    assert first != second
+    root = tmp_path / "core/experiments/higher-order-sph"
+    assert first.parent == second.parent == root
+    assert first.is_dir() and second.is_dir()
 
 
 # ---------------------------------------------------------------------------
@@ -488,15 +499,16 @@ def test_build_case_from_positions_on_saved_tgv_data():
 def smoke_run(tmp_path_factory, device):
     out_root = tmp_path_factory.mktemp("baseline-smoke")
     env = dict(os.environ, warpSPHCore_PRECISION="float64",
+               WARPSPH_DEVELOPMENT_ROOT=str(out_root),
                OMP_NUM_THREADS="4", OPENBLAS_NUM_THREADS="4",
                MKL_NUM_THREADS="4")
     proc = subprocess.run(
-        [sys.executable, str(DRIVER), "--smoke", "--device", str(device), "--out", str(out_root)],
+        [sys.executable, str(DRIVER), "--smoke", "--device", str(device)],
         env=env, cwd=str(HARNESS_DIR),
         capture_output=True, text=True, timeout=1200,
     )
-    written = out_root / "results" / "smoke_verdict.json"
-    payload = json.loads(written.read_text()) if written.exists() else {}
+    written = list(out_root.glob("core/experiments/higher-order-sph/baseline-*/results/smoke_verdict.json"))
+    payload = json.loads(written[0].read_text()) if len(written) == 1 else {}
     return proc, payload
 
 
@@ -509,7 +521,7 @@ def test_smoke_exits_zero(smoke_run):
 
 def test_smoke_verdict_ok(smoke_run):
     _proc, payload = smoke_run
-    assert payload, "no smoke verdict written"
+    assert payload, "expected one smoke verdict in the default external run directory"
     assert payload.get("ok") is True, json.dumps(payload, indent=2)
     c = payload["checks"]
     assert c["crk_interp_linear_interior_linf"] < 1e-10

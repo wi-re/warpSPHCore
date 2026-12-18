@@ -38,7 +38,7 @@ from warpSPHCore.enumTypes import KernelFunctions
 
 from particle_sets import build_case
 from operators import CorrectionCache, run_probe
-from report import Row, plot_error_curves, render_pivot, write_rows_csv
+from report import Row, new_run_directory, plot_error_curves, render_pivot, write_rows_csv
 from rkpm_modes import get_operator, register_rkpm_modes
 from test_fields import monomial_fields
 
@@ -179,7 +179,7 @@ def main(argv=None) -> int:
     ap.add_argument("--degree-max", type=int, default=4)
     ap.add_argument("--suites", default="patch,resolve-open,resolve-periodic,"
                                         "smoothing,conditioning")
-    ap.add_argument("--out", default=str(HERE))
+    ap.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     a = ap.parse_args(argv)
 
     device = a.device or ("cuda" if torch.cuda.is_available() else "cpu")
@@ -192,7 +192,8 @@ def main(argv=None) -> int:
 
     args = SimpleNamespace(dim=a.dim, degree_max=a.degree_max,
                            modes=list(REFERENCE_MODES) + list(names))
-    out = Path(a.out)
+    out = a.out if a.out is not None else new_run_directory("rkpm")
+    print(f"Writing run to {out}", flush=True)
     suites = [s.strip() for s in a.suites.split(",") if s.strip()]
     all_rows: list[Row] = []
     patch_rows: list[Row] = []

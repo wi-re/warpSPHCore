@@ -18,12 +18,25 @@ from __future__ import annotations
 import csv
 from dataclasses import dataclass, asdict, fields
 from pathlib import Path
+from runpy import run_path
+from tempfile import mkdtemp
 from typing import Iterable
 
 import numpy as np
 
 __all__ = ["Row", "write_rows_csv", "render_markdown", "render_pivot",
-           "plot_error_curves"]
+           "plot_error_curves", "new_run_directory"]
+
+
+def new_run_directory(study: str) -> Path:
+    """Allocate a fresh evidence directory using the shared development root."""
+    core = Path(__file__).resolve().parents[2]
+    paths = run_path(str(core / "scripts/development_paths.py"))
+    root = paths["coreDevelopmentPath"]("experiments", "higher-order-sph").resolve()
+    if root.is_relative_to(core):
+        raise ValueError("WARPSPH_DEVELOPMENT_ROOT must put runs outside the Core checkout")
+    root.mkdir(parents=True, exist_ok=True)
+    return Path(mkdtemp(prefix=f"{study}-", dir=root))
 
 
 @dataclass

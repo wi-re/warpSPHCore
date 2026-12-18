@@ -218,6 +218,7 @@ def main(argv=None):
     import warp as wp
     wp.init()
     from operators import MODES
+    from report import new_run_directory
     p = argparse.ArgumentParser(description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--equations", nargs="+", default=["advection", "diffusion"],
@@ -234,11 +235,13 @@ def main(argv=None):
     p.add_argument("--cfl", type=float, default=0.2)
     p.add_argument("--cfl-diffusion", type=float, default=0.1)
     p.add_argument("--device", default="cuda:0")
-    p.add_argument("--out", type=Path, default=HERE)
+    p.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     p.add_argument("--smoke", action="store_true",
                    help="tiny CI run: 2-point ladder, t_end 0.05, writes "
                         "*_smoke artifacts")
     args = p.parse_args(argv)
+    out = args.out if args.out is not None else new_run_directory("frozen")
+    print(f"Writing run to {out}", flush=True)
     if args.smoke:
         args.ladder = [288, 576]
         args.t_end = 0.05
@@ -253,7 +256,7 @@ def main(argv=None):
                       f"err_l2={r.error_l2:.3e} diverged={r.diverged} "
                       f"wall={r.wall_s}s", flush=True)
 
-    results = args.out / "results"
+    results = out / "results"
     results.mkdir(parents=True, exist_ok=True)
     suffix = "_smoke" if args.smoke else ""
     import csv
@@ -262,7 +265,7 @@ def main(argv=None):
         w.writeheader()
         for r in rows:
             w.writerow(asdict(r))
-    report = args.out / f"REPORT_frozen{suffix}.md"
+    report = out / f"REPORT_frozen{suffix}.md"
     report.write_text(render(rows, args))
     verdict = {"ok": all(math.isfinite(r.error_l2) or r.diverged for r in rows),
                "n_rows": len(rows),

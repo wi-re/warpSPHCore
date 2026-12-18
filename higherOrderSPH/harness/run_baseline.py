@@ -50,7 +50,7 @@ from conditioning import cond_summary, condition_numbers, fallback_mask
 from metrics import error_norms, observed_order
 from operators import CorrectionCache, MODES, run_probe
 from particle_sets import build_case
-from report import (Row, plot_error_curves, render_pivot, write_rows_csv)
+from report import Row, new_run_directory, plot_error_curves, render_pivot, write_rows_csv
 from test_fields import (
     analytic_hessian,
     monomial_fields,
@@ -458,7 +458,7 @@ def parse_args(argv=None):
     p.add_argument("--suites",
                    default="patch,resolve-open,resolve-periodic,smoothing,"
                            "conditioning")
-    p.add_argument("--out", default=str(HERE))
+    p.add_argument("--out", type=Path, help="run directory (default: new external evidence run)")
     return p.parse_args(argv)
 
 
@@ -468,7 +468,8 @@ def main(argv=None) -> int:
     wp.init()
     torch.set_grad_enabled(False)
 
-    out_root = Path(args.out)
+    out_root = args.out if args.out is not None else new_run_directory("baseline")
+    print(f"Writing run to {out_root}", flush=True)
     if args.smoke:
         return 0 if run_smoke(device, KernelFunctions[args.kernels[0]], out_root)["ok"] \
             else 1
