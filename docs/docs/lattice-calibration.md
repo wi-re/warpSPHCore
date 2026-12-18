@@ -154,20 +154,17 @@ is the only lever**. The B-splines are not positive definite in
   support $n_h$ is per particle and a single scalar cannot represent
   it.
 
-The design document is `LATTICE_DENSITY_PLAN.md` in the sibling
-warpSPH repo; the CLI over this module is
-`scripts/lattice_density_offset.py` (there), and the consumer that
-matters is `cases/weaklyCompressible.calibrateRestDensityMasses`
-(warpSPH), which needs $L$ to separate the ideal-lattice quadrature
-offset from the sampler's block-fit error — two independent problems
-that both show up as "the initial state does not read $\rho_0$".
-Raw calibration measurements use the
+The warpSPH frontend provides `scripts/lattice_density_offset.py` and uses
+`warpSPH.cases.common.weaklyCompressible.calibrateRestDensity` to distinguish
+the ideal-lattice quadrature offset from residual sampling error. Raw
+calibration measurements use the
 [external development archive](development-artifacts.md).
 
 ## Tests
 
-- The lattice math itself (`util/latticeDensity.py`) is exercised in
-  the warpSPH repo, not by this test suite.
+- The frontend tests the lattice calculation in `tests/test_latticeDensity.py`.
+- Core compares Warp and native lattice factors in
+  `tests/native/torch/test_host_runtime.py`.
 
 ## See also
 

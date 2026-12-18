@@ -231,35 +231,47 @@ scripts/
   gradcheck/         torch.autograd.gradcheck canary scripts, one per operator (run by tests/warp/operations/test_gradcheck_scripts.py)
   spikes/            six forward-mode JVP and HVP subprocess canaries
   diagnostics/       operation_matrix.py (forward-value sweep) and other ad hoc measurement tools
-  benchmarks/        call-overhead and real-workload performance benchmarks
+  benchmarks/        Core operator, search and solver performance benchmarks
   repro/             standalone bug-reproduction scripts (illustrative, not gated)
-  packaging/         PyPI publish helpers
+  packaging/         source and native build, verification and PyPI helpers
 ```
 
 The `gradcheck` and `operation-matrix` project skills (see `.claude/skills/`) document how and when to run the `scripts/gradcheck/` and `scripts/diagnostics/operation_matrix.py` gates.
 
 ## Publishing to PyPI
 
-- `scripts/packaging/setup_pypi_token.sh`: stores a PyPI API token in `~/.pypirc`
-- `scripts/packaging/publish_pypi.sh`: builds, validates, and uploads the package
+Update the version in `pyproject.toml`, `src/warpSPHCore/__init__.py` and
+`CMakeLists.txt`. In the development environment, check that all three agree:
 
-Typical release flow:
+```bash
+python -m pytest --suite python -q tests/python/test_package.py
+```
+
+The publish script requires Python 3.11 or later with `build` and `twine`. It
+checks the Python package versions, builds the source distribution and universal
+wheel, and runs `twine check` before uploading. See the [native wheel
+instructions](docs/docs/native-backend.md#building-native-wheels) for
+platform-specific builds.
+
+To publish to PyPI:
 
 ```bash
 bash scripts/packaging/setup_pypi_token.sh pypi
 bash scripts/packaging/publish_pypi.sh
 ```
 
-For a TestPyPI dry run:
+To upload to TestPyPI instead:
 
 ```bash
 bash scripts/packaging/setup_pypi_token.sh testpypi
 bash scripts/packaging/publish_pypi.sh --testpypi
 ```
 
-Before publishing, bump the package version in both `pyproject.toml` and `src/warpSPHCore/__init__.py`. The publish script checks that these two versions match and stops if they do not.
+For local artifact validation, see the [installed-artifact check](docs/docs/examples.md#installed-artifact-check).
 
 ## Testing
+
+Install `.[dev]` from the repository root for the test tooling and runtimes.
 
 ```bash
 pytest --suite python -q                 # default; no numerical compilation

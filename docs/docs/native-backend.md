@@ -26,10 +26,6 @@ python scripts/examples/native_core.py --device cpu
 python scripts/examples/native_core.py --device cuda
 ```
 
-Use a separate Python environment for an editable installation when other work
-is using the main checkout. Local qualification used this worktree through
-`PYTHONPATH`, leaving the existing editable installation unchanged.
-
 Select the backend before the first package import. Changing it in a running
 process is unsupported. For the default Warp backend, install `.[warp]` and
 leave `WARPSPHCORE_BACKEND` unset or set it to `warp`. The `dev` extra includes
@@ -113,9 +109,10 @@ frontend driver and comparison are retained for
 
 Use the target Torch installation and its matching toolkit. Build dependencies
 are `build`, `scikit-build-core>=0.10,<1`, `wheel`, CMake and Ninja. The repository
-script uses the active environment without isolated dependency replacement and
-pins the resulting wheel's Torch requirement to that exact installation.
-CPU, CUDA and HIP wheels are separate artifacts with backend build tags.
+script uses the active build environment. The wheel pins the installed Torch
+distribution version for pip resolution. Its manifest records `torch.__version__`
+separately for the loader's exact runtime compatibility check. CPU, CUDA and
+HIP wheels are separate artifacts with backend build tags.
 
 ```bash
 python scripts/packaging/build_native_wheel.py --backend cpu --output dist/cpu
@@ -133,8 +130,8 @@ python scripts/packaging/audit_native_abi.py dist/cuda/*.whl
 ```
 
 Both GPU variants include parallel CPU execution. All six precision/dimension
-variants are compiled together. `--torch-version` can require an exact installed
-version before building; `--jobs`, `CXX`, `CC`, `CUDACXX` and repeatable
+variants are compiled together. `--torch-version` can require an exact
+`torch.__version__` before building. `--jobs`, `CXX`, `CC`, `CUDACXX` and repeatable
 `--cmake-arg KEY=VALUE` support site toolchains. CUDA architecture suffixes follow
 CMake conventions: `-real` includes machine code, `-virtual` includes PTX, and a
 bare target includes both. PTX can still involve driver compilation at runtime;

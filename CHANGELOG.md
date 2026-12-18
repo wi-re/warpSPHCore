@@ -2,41 +2,31 @@
 
 ## Unreleased
 
-- Merge the experimental native backend while retaining Warp as the default
-  backend via the `warp` extra. Require Torch >=2.10 for native stable ABI
-  support. Shared numerical Python changes select both backend test suites.
-
-- Qualify complete native core distributions: universal source/JIT wheels, platform CPU/CUDA wheels, experimental HIP compilation and retained standalone compatibility; exclude local build artifacts from source wheels.
-
-- Native core: general first-order operator JVPs, explicit CRK products and the legacy density position block with CSR/CSC vector/mass derivatives; Warp-free public operator imports and module compatibility helpers.
-
-- Native core: bounded CSR32/CSR64 owned-row compact search, Verlet filtering and shared distributed operator dispatch, including CRK, polynomial and meshless dependent passes.
-
-- Native core: polynomial reconstruction assembly with CSR/CSC derivatives and Warp-free MFM/MFV primal, closure and multigrid execution.
-
-- Native core: Warp-free renormalization and linear algebra, shared CPU/CUDA/HIP dense and Krylov updates, and reusable captured CG/BiCGStab workspaces.
-
-- Add native Verlet validity, filtering, snapshot/capacity lifecycle and deferred
-  device flags; qualify CPU/CUDA and experimental gfx942 compilation.
-- Support native normalization calibration and positive-divergence Laplacians,
-  including their applicable first-order derivatives.
-
-- Move exploratory studies to an independent research repository with a verified
-  migration manifest; enforce the external-artifact policy in agent rules and CI.
-
-- Integrate the coordinated 0.7.1 core, frontend and integrator interfaces.
-- Add opt-in native core/CRK accumulation dispatch within the Warp frontend,
-  preserving its Morton ordering and CSR buffers. Native owned-row traversal now shares the upstream
-  communication and eager primal contract.
-- Add complete-simulation correctness comparisons and CPU/CUDA scaling drivers;
-  retain failed FP32 projection controls explicitly in the qualification report.
-- Add benchmark-only exclusive frontend stage profiling and stacked CPU/CUDA
-  charts, distinguishing remaining Warp kernels from native operators and scaffolding.
-- Fix the Warp 3D support-volume conversion and harden wheel verification
-  against editable-install redirection.
-- Retire process-wide dimension pinning through `warpSPHCore_DIM` and the
-  pre-import `dim` override. Each operation uses its coordinates and domain.
-  `warpSPHCore_config.configure(dim=...)` remains a compatibility no-op.
+- Add an experimental native CPU/CUDA backend with opt-in selection. It covers
+  compact and owned-row search, core SPH and corrected operators, native Verlet,
+  renormalization, linear algebra, polynomial reconstruction and meshless
+  operators. See the [native backend guide](docs/docs/native-backend.md) for
+  qualified first-order derivatives and experimental HIP compilation. Warp
+  remains the default backend and is installed with the `warp` extra.
+- Provide source wheels with cached native JIT builds, platform-specific native
+  wheels, and a standalone C++ build. Pin binary wheel dependencies to the
+  installed Torch distribution and check the exact runtime identity on load.
+  CI installs and checks both wheel types built from one source distribution.
+- Support opt-in native operators inside the Warp frontend, including CRK and
+  owned-row execution. The frontend retains its Warp runtime and existing
+  particle ordering.
+- Infer spatial dimension from operation inputs. Remove the `warpSPHCore_DIM`
+  setting and `warpSPHCore_config.dim` attribute. The `dim` keyword in
+  `warpSPHCore_config.configure()` is still accepted and ignored.
+- Wrap signed int32 periodic cell indices with an exact integer remainder,
+  independent of the configured floating-point precision.
+- Correct Warp 3D support-volume conversion, preserve independent storage for
+  Warp backward seeds, and improve relative CRK rank selection and native
+  near-origin value pullbacks. Validate meshless rate gamma and reconstruction
+  order at the public boundary.
+- Move campaign sources and records to the research and evidence workspaces.
+  Retain independent numerical references, fixtures and public examples with
+  their Core tests. See [development records](docs/docs/development-artifacts.md).
 
 ## 0.7.1 — 2026-11-03
 

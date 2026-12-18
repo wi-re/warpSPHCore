@@ -407,15 +407,16 @@ From the repository root, using an environment with warpSPHCore's dependencies
 and Matplotlib installed:
 
 ```bash
+out=$(mktemp -d "${TMPDIR:-/tmp}/warpsphcore-reconstruction.XXXXXXXX")
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src OMP_NUM_THREADS=2 \
-  XDG_CACHE_HOME=/tmp/warpsphcore-guide-cache \
-  WARP_CACHE_PATH=/tmp/warpsphcore-guide-cache/warp \
-  python scripts/diagnostics/illustrate_reconstruction.py
+  XDG_CACHE_HOME="$out/cache" WARP_CACHE_PATH="$out/cache/warp" \
+  python scripts/diagnostics/illustrate_reconstruction.py --output "$out"
 ```
 
-The script sets float64 before importing the core package. It writes the four
-SVG figures and [raw numerical data](./assets/reconstruction/examples.json)
-beside this page's assets, with runtime versions and source hashes. It checks
+The script sets float64 before importing the core package. It writes four SVGs
+and `examples.json` with runtime versions and source hashes. The
+[published numerical data](./assets/reconstruction/examples.json) accompany
+this guide. The script checks
 resolved MLS stencils, constant/linear CRK reproduction, quadratic MLS
 reproduction, LABFM anchoring, smooth interface accuracy, and the two jump
 states without interior fallback. Boundary and patch cases use different
