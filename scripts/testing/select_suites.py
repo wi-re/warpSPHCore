@@ -7,6 +7,13 @@ import subprocess
 
 KEYS = ('python', 'warp', 'native', 'torch', 'torch_full', 'packaging', 'parity')
 
+# Shared references and scripts run by jobs outside the scripts/ default.
+_SCRIPT_OWNERS = {
+    'scripts/kernels/kernel_specs.yaml': ('warp', 'native', 'torch', 'torch_full', 'parity'),
+    'scripts/benchmarks/stage_timing.py': ('python',),
+    'scripts/examples/native_core.py': ('torch', 'packaging'),
+}
+
 
 def select(paths):
     selected = set()
@@ -29,6 +36,8 @@ def select(paths):
             selected.update(('python', 'warp', 'native', 'torch', 'torch_full', 'parity'))
         elif path.startswith('higherOrderSPH/harness/'):
             selected.add('warp')
+        elif path in _SCRIPT_OWNERS:
+            selected.update(_SCRIPT_OWNERS[path])
         elif path.startswith('scripts/packaging/'):
             selected.update(('python', 'packaging'))
         elif path.startswith('scripts/examples/'):
@@ -50,7 +59,12 @@ def select(paths):
                 selected.update(('python', 'torch', 'torch_full'))
                 if Path(path).name.startswith(('_build', '_loader', '_sources', 'sources.json')):
                     selected.add('packaging')
-                if Path(path).name == 'sources.json':
+                # Parity checks both import orders through the native kernel API.
+                if Path(path).name == 'sources.json' or path in (
+                    'src/warpSPHCore/kernels/native/nt_kernel.py',
+                    'src/warpSPHCore/kernels/native/__init__.py',
+                    'src/warpSPHCore/native/__init__.py',
+                ):
                     selected.add('parity')
             elif any(f'/{part}/' in path for part in ('math', 'kernels', 'radiusSearch', 'linalg', 'crk', 'renorm')):
                 # Shared search, algebra and solver controllers serve both

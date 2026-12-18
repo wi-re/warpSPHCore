@@ -65,8 +65,29 @@ def test_shared_grid_math_runs_native_search_parity():
 @pytest.mark.parametrize(('path', 'owners'), [
     ('higherOrderSPH/harness/operators.py', {'warp'}),
     ('tests/_support/periodic.py', {'python', 'warp', 'parity'}),
-    ('scripts/examples/native_core.py', {'packaging'}),
     ('src/warpSPHCore/crk/native/sources.json', {'packaging', 'torch', 'parity'}),
 ])
 def test_indirect_test_inputs_reach_their_consumers(path, owners):
     assert owners <= {owner for owner, enabled in selection.select([path]).items() if enabled}
+
+
+@pytest.mark.parametrize(('path', 'owners'), [
+    ('scripts/kernels/kernel_specs.yaml', {'warp', 'native', 'torch', 'torch_full', 'parity'}),
+    ('scripts/benchmarks/stage_timing.py', {'python'}),
+    ('scripts/examples/native_core.py', {'torch', 'packaging'}),
+])
+def test_shared_specs_and_scripts_select_only_actual_ci_consumers(path, owners):
+    result = selection.select([path])
+    assert {owner for owner, enabled in result.items() if enabled} == owners
+
+
+@pytest.mark.parametrize('module', [
+    'kernels/native/nt_kernel.py',
+    'kernels/native/__init__.py',
+    'native/__init__.py',
+])
+def test_native_kernel_import_path_reaches_warp_native_parity(module):
+    result = selection.select(['src/warpSPHCore/' + module])
+    assert {owner for owner, enabled in result.items() if enabled} == {
+        'python', 'torch', 'torch_full', 'parity',
+    }
