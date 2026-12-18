@@ -55,6 +55,37 @@ simulation/profiler files. Maintained fixtures have explicit exceptions.
 It is a layout check, not a substitute for reviewing whether a new script has a
 maintained consumer. Tests, builds and public examples need no research checkout.
 
+### December 2026 transfers
+
+The operator, Krylov, and neighbor benchmark studies moved to
+`experiments/core-benchmarks/` in the native research repository. The
+Dehnen–Aly replication, additional reconstruction and convergence campaigns,
+and PDE case notes moved to `experiments/higher-order-sph/`.
+The reviewed transfer is on the local branch `codex/core-reduction-20261218`
+at research revision `b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8`. Both directories
+have replay instructions for selecting Core source and external results.
+
+The original Core paths are preserved at Core revision
+`febf48a1f3073458a122512c1efb4fbf58bd1ae2`. The transfer archive at
+`$WARPSPH_DEVELOPMENT_ROOT/core/experiments/repository-cleanup/20261218-reduction-r1/`
+contains the byte-preserved files under `originals/` and their checksums in
+`files.sha256`.
+
+Select the reviewed research revision in a detached local worktree to leave
+the active research checkout on its current branch.
+
+```bash
+export WARPSPH_DEVELOPMENT_ROOT=/path/to/warpSPHDevelopment
+RESEARCH_REPO="$WARPSPH_DEVELOPMENT_ROOT/core/research/native-backend"
+REPLAY_ROOT="$(mktemp -d /tmp/warpsph-replay.XXXXXXXX)"
+RESEARCH_CHECKOUT="$REPLAY_ROOT/native-backend"
+git -C "$RESEARCH_REPO" worktree add --detach "$RESEARCH_CHECKOUT" b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8
+```
+
+For an independent clone, use `git clone --no-hardlinks "$RESEARCH_REPO"
+"$RESEARCH_CHECKOUT"` from the same variable setup, then run
+`git -C "$RESEARCH_CHECKOUT" checkout --detach b62e3d7764ab651f1bdab27fdc9ec463f41a4cd8`.
+
 ## Local archive
 
 The default layout is a sibling of the source repository:
