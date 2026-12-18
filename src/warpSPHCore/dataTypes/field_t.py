@@ -1,14 +1,7 @@
-"""The `Field` abstraction: a cached dual torch/warp view of a tensor's storage.
+"""Cached Warp views of Torch tensor storage.
 
-Not wired into any hot path yet -- see warpier_fields.md Step B. This module and
-`util/fieldRegistry.py` are unit-tested in isolation; `arg_extract.py` starts
-consuming them in Step C (null fields) and Step D/E (view reuse).
-
-See warpier_fields.md Section 3.1-3.4 for the full design rationale, in
-particular why this is *not* a repeat of the data_ptr-keyed cache that was
-deleted for silently accumulating gradients (Section 3.3): identity here is
-owned (attached to one specific tensor object) rather than inferred from a
-storage address that could be shared by unrelated tensors.
+``fieldRegistry.acquireView`` attaches a cache entry to the owning tensor.
+It checks pointer, shape, strides and dtype before reusing a view.
 """
 
 from __future__ import annotations
@@ -21,11 +14,7 @@ import warp as wp
 
 
 class Role(Enum):
-    """Which value a Field view represents. PRIMAL is the only role that has
-    ever been populated -- forward-mode AD ended up landing via
-    `StateAwareWarpFunction.jvp()` delegating to `warpOperationJVP`'s
-    flat-tensor tangent arguments (`warpier_unified_operator_wrapper_plan.md`),
-    not via a second Field role, so no second member was ever added here."""
+    """A Field holds the primal view. JVP tangents are passed separately."""
     PRIMAL = 0
 
 
@@ -33,7 +22,7 @@ from ..enumTypes import ExecutionMode
 
 
 class FieldKind(Enum):
-    """The null-field registry's key axis (Section 3.4's table)."""
+    """Storage categories used by the null-field registry."""
     SCALAR = 0
     VECTOR = 1
     MATRIX = 2
@@ -50,19 +39,10 @@ def _no_field():
 
 
 class Field:
-    """Dual torch/warp view of one tensor's storage.
+    """A Warp view backed by a Torch tensor.
 
-    Two ownership modes (Section 3.1):
-
-    Attached fields (tensors owned by a caller, e.g. the frontend): stored on
-    the tensor as ``t._wsc_field`` by ``fieldRegistry.acquireView``. Holds no
-    strong reference back to ``t`` -- only ``owner=None`` here, so the tensor
-    dies by refcount alone with no cycle for the GC to break on its own
-    schedule (verified with gc.disable(); test 6 in the test suite pins this).
-
-    Standalone fields (core-owned: null fields, adjacency, ...): ``owner`` is
-    the torch.Tensor itself, since the whole point is that the Field outlives
-    any particular call.
+    An attached field belongs to the tensor and leaves its owner reference
+    empty to avoid a cycle. A standalone field retains its owning tensor.
     """
 
     __slots__ = ("views", "_ptr", "_shape", "_strides", "_dtype", "_owner")
@@ -84,9 +64,7 @@ class Field:
         self._owner = owner
 
     def matches(self, t: torch.Tensor) -> bool:
-        """Provenance check against a live tensor: data_ptr/shape/strides/dtype
-        unchanged since this Field was built. Catches resize_, .data
-        reassignment, and storage swaps (Section 3.1's "Revalidation")."""
+        """Check that the tensor still matches the cached storage view."""
         return (
             t.data_ptr() == self._ptr
             and tuple(t.shape) == self._shape
@@ -97,13 +75,8 @@ class Field:
     def view(self, role: Role = Role.PRIMAL) -> "wp.array":
         return self.views[role]
 
-    # -- Copy / pickle safety (Section 2.4, 3.1) --------------------------
-    # A Field wraps a ctypes-backed wp.array with a live device pointer.
-    # deepcopy-ing or pickling one is at best meaningless and at worst a
-    # dangling pointer once restored, so every path degrades to None. A
-    # copied/restored tensor then arrives with `_wsc_field = None`, which
-    # acquireView treats as a miss and rebuilds cleanly -- no cross-process
-    # device pointers, no silent restart-file corruption.
+    # Discard device pointers on copy or pickle. A restored tensor rebuilds
+    # its view on the next acquisition.
     def __copy__(self):
         return None
 

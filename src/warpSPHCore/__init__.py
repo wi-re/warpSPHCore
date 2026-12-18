@@ -1,22 +1,8 @@
-"""
-warpSPHCore — Smoothed Particle Hydrodynamics core library built on NVIDIA Warp and PyTorch.
+"""Differentiable SPH operators and neighbor search for PyTorch tensors.
 
-Public API (flat imports):
-
-    from warpSPHCore.util       import castTorchToWarp, castWarpToTorch, castTorchToWarpAsBuiltins
-    from warpSPHCore.autograd   import warpWrapper, WarpFunctionWrapper
-    from warpSPHCore.math       import computeDistance, minimumImageDistance, ...
-    from warpSPHCore.sampling   import sampleDensestLattice, LatticeSample
-    from warpSPHCore.radius     import radiusSearchCompactHashMap, radiusNaive, ...
-    from warpSPHCore.dataTypes  import AdjacencyList, ParticleState, DomainDescription, ...
-    from warpSPHCore.operations import sphOperation_warp, warpOperation, warpOperationJVP
-
-Or import subpackages directly:
-
-    from warpSPHCore.utils          import ...
-    from warpSPHCore.kernels        import ...
-    from warpSPHCore.radiusSearch   import ...
-    from warpSPHCore.coreOperations import ...
+Install ``warpSPHCore[warp]`` to use the default Warp backend. Set
+``WARPSPHCORE_BACKEND=native`` before importing the package to select the C++
+backend, which runs without Warp.
 """
 
 from ._backend import BACKEND as backend, OPERATORS as operator_backend
@@ -35,10 +21,7 @@ else:
         )
     # Convenience re-exports of the most commonly used symbols
 
-    # Imported first, before anything else: a zero-dependency leaf module many
-    # submodules need (see profiling.py's docstring for the circular-import
-    # hazard this avoids -- importing it anywhere else first can reenter a
-    # still-initializing package).
+    # Keep profiling initialized before utility and autograd imports.
     from . import profiling as _profiling  # noqa: F401
 
     submodules = []

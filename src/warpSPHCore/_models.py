@@ -12,11 +12,9 @@ from ._backend import BACKEND
 if TYPE_CHECKING:
     from .dataTypes.hashMap_t import CompactHashMap
 
-@dataclass#(slots=True)
+@dataclass
 class PointCloud:
-    """
-    A named tuple containing the positions of the particles and the number of particles.
-    """
+    """Particle positions and support radii."""
     positions: torch.Tensor
     supports: torch.Tensor
 
@@ -26,21 +24,16 @@ class PointCloud:
 
 @dataclass
 class ParticleState:
-    positions: torch.Tensor # shape [N,D] # D is the dimensionality of the simulation, e.g. 2 for 2D, 3 for 3D. This tensor holds the spatial coordinates of each particle in the simulation. For periodic domains these positions can be provided in the original unwrapped form, and the kernel computations will handle the periodicity based on the domain information provided separately.
-    supports: torch.Tensor # Effective radius or smoothing length for each particle, which can be used to determine the influence radius for neighbor interactions. This is a crucial property for SPH computations as it defines the spatial extent of each particle's influence. Shape [N]
-    masses: torch.Tensor # Shape [N]
-    kinds: torch.Tensor # Particle types/categories, used e.g. for directional interactions or multi-material simulations. Shape [N], int32. Required: every operator kernel indexes SoA.kinds[i] unconditionally (see util/stateUtil.py's getParticleData), and OperationDirection.AllToAll used to paper over a missing kinds tensor with an N-sized zero dummy -- see warpier_fields.md Section 2.5.
-    densities: Optional[torch.Tensor] = None # Densities are optional to allow for density computations which do not require pre-computed densities.
+    positions: torch.Tensor  # [N,D]. Periodic positions may be unwrapped.
+    supports: torch.Tensor  # [N]
+    masses: torch.Tensor  # [N]
+    kinds: torch.Tensor  # [N], int32. Operator kernels index kinds directly.
+    densities: Optional[torch.Tensor] = None  # [N]
 
 
 @dataclass
 class ParticleTangentState:
-    """Bundled JVP tangent counterpart to `ParticleState`, minus `kinds`
-    (categorical, no tangent). Used by `warpOperationJVP`'s geometry-tangent
-    path (`_jvpCommon.py`'s `launchGeometryJVP`, every `wp_<op>JVP.py`'s
-    `computeSPH<Op>GeometryJVP`) in place of the loose parallel
-    `tangentQuery*`/`tangentReference*` tensor kwargs it replaced
-    (`warpier_tier2_correction_jvp_plan.md` phase a1)."""
+    """ParticleState tangents for geometry JVPs. Particle kinds are categorical."""
     positions: torch.Tensor # [N,D]
     supports: torch.Tensor # [N]
     masses: torch.Tensor # [N]
@@ -49,9 +42,7 @@ class ParticleTangentState:
 
 @dataclass(slots=True)
 class DomainDescription:
-    """
-    A named tuple containing the minimum and maximum domain values.
-    """
+    """Domain bounds, periodic axes and spatial dimension."""
     min: torch.Tensor
     max: torch.Tensor
     periodic: torch.Tensor
@@ -172,7 +163,7 @@ class AdjacencyList:
     numRows: int
     numCols: int
 
-    # Required for velocity verlet list, which stores not just the required neighbors but also some extra neighbors to avoid rebuilding the neighbor list every step. These positions are the original positions with which the list was built, NOT the current positions. These are used to determine when the list needs to be rebuilt, by checking if any particle has moved more than a certain threshold distance from its original position.
+    # Geometry at build time for deciding when to rebuild a Verlet list.
     queryPositions: torch.Tensor = None
     referencePositions: torch.Tensor = None
     querySupports: torch.Tensor = None
@@ -221,9 +212,12 @@ class AdjacencyList:
         return rows
 
     def livePairs(self, *, backend=None):
-        """(i, j) views of the real entries only (the padding sliced off): the exact arrays the unpadded list used to
-        have. Stored COO rows are views; CSR-only lists explicitly allocate temporary
-        rows. Neither caches the reconstruction. Shapes follow rebuilds: eager consumers only."""
+        """Return the live (i, j) entries without capacity padding.
+
+        Stored COO rows are views. CSR-only lists allocate temporary rows
+        without caching them. Shapes follow rebuilds, so this is for eager
+        consumers.
+        """
         n = self.paddedJ.shape[0] if self.numEdges is None else self.numEdges
         return self.cooRows(padded=False, backend=backend), self.paddedJ[:n]
 
