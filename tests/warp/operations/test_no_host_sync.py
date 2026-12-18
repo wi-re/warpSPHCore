@@ -13,6 +13,7 @@ These tests fail if either is reintroduced. They assert on a *count*, not on
 timing, so they are deterministic and cheap.
 """
 
+import math
 import traceback
 
 import pytest
@@ -132,25 +133,72 @@ def test_renormalization_does_not_read_back(particle_case):
     assert not counter.hits, f"renorm.py synchronized:\n{counter.report()}"
 
 
-def test_low_neighbour_fallback_still_replaces_those_rows(particle_case):
-    """The fallback's actual job, kept under test now that it is branch-free: a
-    particle with too few neighbours gets the identity, not its own (untrustworthy)
-    covariance. Constructed directly, since a well-sampled test case has no
-    low-neighbour particles and the assertion would be vacuous."""
-    device = particle_case["particles"].positions.device
-    dim = 2
-    numNeighbors = torch.tensor([0, 1, dim + 1, dim + 2, 50], device=device)
-    C = torch.randn(5, dim, dim, device=device, dtype=torch.float64)
+def test_low_neighbour_fallback_still_replaces_those_rows(device):
+    import warpSPHCore as sph
 
-    lowNbrMask = numNeighbors < dim + 2
-    identity = torch.eye(dim, dtype=C.dtype, device=device)
-    result = torch.where(lowNbrMask.view(-1, 1, 1), identity.unsqueeze(0), C)
+    dtype = sph.get_torch_precision()
+    query_positions = torch.tensor([[0., 0.], [2., 0.]], dtype=dtype, device=device)
+    reference_positions = query_positions.new_tensor([
+        [-.25, 0.], [.25, 0.], [0., .25], [0., 1.25],
+        [1.75, 0.], [2.25, 0.], [2., .25], [2., -.25],
+    ])
+    queries = sph.ParticleState(
+        positions=query_positions, supports=query_positions.new_ones(2),
+        masses=query_positions.new_ones(2), densities=query_positions.new_ones(2),
+        kinds=torch.zeros(2, dtype=torch.int32, device=device),
+    )
+    references = sph.ParticleState(
+        positions=reference_positions, supports=reference_positions.new_ones(8),
+        masses=reference_positions.new_tensor([1., 1., 1., 1., 1., 1., 1., 2.]),
+        densities=reference_positions.new_ones(8),
+        kinds=torch.zeros(8, dtype=torch.int32, device=device),
+    )
+    domain = sph.DomainDescription(
+        min=query_positions.new_full((2,), -1.), max=query_positions.new_full((2,), 3.),
+        periodic=torch.zeros(2, dtype=torch.bool, device=device), dim=2,
+    )
+    props = sph.OperationProperties(
+        kernel=sph.KernelFunctions.Wendland2, supportMode=sph.SupportScheme.Gather,
+        operation=sph.WarpOperation.Gradient, operationMode=sph.OperationDirection.AllToAll,
+    )
 
-    assert int(lowNbrMask.sum()) == 3, "test would be vacuous without low-neighbour rows"
-    for i in range(3):
-        assert torch.equal(result[i], identity)
-    for i in (3, 4):
-        assert torch.equal(result[i], C[i])
+    # Each CSR row has four candidates. Only the first row loses a candidate
+    # outside support, so the public fallback must use the active count.
+    adjacency = sph.AdjacencyList(
+        paddedI=None,
+        paddedJ=torch.arange(8, dtype=sph.get_torch_index_dtype(), device=device),
+        numNeighbors=torch.full((2,), 4, dtype=torch.int32, device=device),
+        edgeOffsets=torch.tensor([0, 4], dtype=sph.get_torch_offset_dtype(), device=device),
+        numRows=2, numCols=8, numEdges=8,
+    )
+    query_tangent = sph.ParticleTangentState(torch.zeros_like(query_positions), None, None)
+    reference_tangent = sph.ParticleTangentState(
+        positions=None, supports=None,
+        masses=reference_positions.new_tensor([1., 1., 1., 0., 1., 0., 0., 2.]),
+    )
+    C, _, state, tangent = sph.computeRenormalizationMatricesJVP(
+        queries, props, domain, query_tangent, referenceTangentState=reference_tangent,
+        referenceParticles=references, adjacency=adjacency,
+    )
+    L = state.renormalizationMatrices
+    dL = tangent.renormalizationMatrices
+
+    # At r=1/4 and h=1, a unit mass contributes a=(7/pi)*20*r^2*(1-r)^3
+    # along its axis. The sparse raw covariance and tangent are both a*diag(2,1).
+    # The healthy row has C=a*diag(2,3), dC=a*diag(1,2), and dL=-L*dC*L.
+    a = (7. / math.pi) * 20. * .25**2 * .75**3
+    identity = torch.eye(2, dtype=dtype, device=device)
+    torch.testing.assert_close(C[0], identity, rtol=0, atol=0)
+    torch.testing.assert_close(L[0], identity, rtol=0, atol=0)
+    torch.testing.assert_close(dL[0], torch.zeros_like(identity), rtol=0, atol=0)
+    # Four short FP accumulations and a well-conditioned diagonal inverse.
+    tolerances = {"rtol": 32 * torch.finfo(dtype).eps, "atol": 0}
+    torch.testing.assert_close(C[1], torch.diag(query_positions.new_tensor([2 * a, 3 * a])),
+                               **tolerances)
+    torch.testing.assert_close(L[1], torch.diag(query_positions.new_tensor([1 / (2 * a), 1 / (3 * a)])),
+                               **tolerances)
+    torch.testing.assert_close(dL[1], torch.diag(query_positions.new_tensor([-1 / (4 * a), -2 / (9 * a)])),
+                               **tolerances)
 
 
 def test_verlet_motion_keeps_local_ulp_displacement():
