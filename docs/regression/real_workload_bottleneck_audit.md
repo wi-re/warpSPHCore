@@ -1,5 +1,11 @@
 # Step H: real-workload bottleneck audit
 
+The current workload attribution and readback census are maintained by the
+local solver checkout at revision `dcc202e37ab784338e2c9154e2ed1dddbbe52abd`. See
+`benchmarks/performance/LANES.md` there. The Core source is pinned at
+`6573d52` under `scripts/benchmarks/`. The command paths below record the
+original audit layout.
+
 **Date:** 2026-08-17. **Deliverable for** `warpier_fields.md` Step H.
 **Harness:** `scripts/bench_real_workload.py` (added by this step -- see
 [Re-running with other scenarios](#re-running-with-other-scenarios), and note that the
