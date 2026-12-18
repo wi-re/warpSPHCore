@@ -7,9 +7,10 @@ flux sum) run in particle-centred kernels over the CSR neighbour list; only
 O(N) work stays in torch (the ``dim x dim`` matrix inverses, the condition
 number, the vector algebra of the closure conjugate-gradient iterations).
 
-Same options and same results as the torch reference up to floating-point
-summation order (``tests/operations/test_mfm_warp.py`` compares them); the
-torch path remains the differentiable one -- these kernels are forward only.
+The Warp kernels support primal execution. The native kernels also support
+first-order JVP and VJP for moments, gradients, limiter factors and rates on
+eligible flat CSR with no closure projection. The Torch reference provides
+an independent differentiable implementation of the rate calculation.
 """
 
 from __future__ import annotations

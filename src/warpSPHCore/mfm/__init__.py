@@ -1,12 +1,13 @@
 """Meshless finite-mass (MFM) / finite-volume (MFV) SPH (Hopkins 2015).
 
-Two implementations of one scheme: a differentiable torch reference (the
-oracle) and a forward-only warp backend with O(N) memory.
+The differentiable Torch reference and the compiled Warp and native backends
+implement the same scheme. Warp execution is forward-only. Native execution
+supports first-order products on eligible flat CSR with no closure projection.
 
 The public API, grouped for the frontend hand-over (COMPRESSIBLE_SPH_PLAN
 Track E0). The frontend imports these; it does not copy the modules.
 
-Torch reference (differentiable; the only gradable path)
+Torch reference (differentiable)
     MeshlessGeometry, mfmRates, primitives, conserved, signalTimestep,
     starState, faceFlux, robustFaceFlux,
     conditionBeta, slopeLimiter, pairLimit,
@@ -22,6 +23,10 @@ Warp backend (forward only)
 
 Face geometry (@wp.func; a frontend pair loop imports these, never copies)
     faceVector, guardedFace, pairFace
+
+Native process
+    MeshlessNative      compiled moments, gradients, limiter factors and rates
+                        with scoped first-order AD; MeshlessWarp aliases it
 """
 
 from .kernels import kernelWeight, kernelDerivative, SUPPORTED_KERNELS

@@ -1238,10 +1238,19 @@ and periodic domain lengths. Fixed rank, support and sector rules apply.
 
 In a native process, `warpSPHCore.mfm.MeshlessNative` runs the compiled meshless
 primal passes, closure graph and multigrid kernels. `MeshlessWarp` remains a
-compatibility alias for backend-opaque callers. This compiled path is
-forward-only; the differentiable Torch meshless reference also imports without
-Warp. See the [polynomial and meshless qualification](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_polynomial_meshless_2026_11_03.md)
-for retained numerical policies and verification.
+compatibility alias for backend-opaque callers. In a Warp process, select the
+same compiled backend with `MeshlessWarp.build(..., backend='native')`.
+
+Native first-order JVP and VJP cover moments, gradients, limiter factors and
+rates on flat CSR with `closure='none'`. The qualified kernels are Wendland2,
+Wendland4, Wendland6, CubicSpline, QuinticSpline and B7. Geometry derivatives
+require full-rank, nondeficient moments. Neighbor membership and the selected
+operator branches are fixed for differentiation. Projected closure, chunked
+passes and timestep remain forward-only. See the
+[meshless differentiation contract](mfm.md#differentiation-and-qualification)
+for lifecycle and failure behavior, and the
+[polynomial and meshless qualification](https://github.com/wi-re/warpSPHCore/blob/main/docs/regression/native_polynomial_meshless_2026_11_03.md)
+for numerical policies.
 
 ### Owned-row execution
 

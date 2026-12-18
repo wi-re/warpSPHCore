@@ -336,12 +336,20 @@ identity fallback. These branch derivatives do not differentiate particle
 creation/deletion or neighborhood/rank switches. See the
 [neighbor-search contract](neighbor-search) for bounds and rebuild requirements.
 
-For warmed mixed Torch/Warp CUDA capture, the existing
-`warpSPHCore.autograd.stream.torchWarpCapture(graph)` context, inside a
-`torchWarpStream(device)` scope, registers the current-stream capture with Warp
-and defers cyclic garbage collection until
-it ends. This prevents older Warp resources from being freed during capture;
-empty Density/JVP replay is qualified through that boundary.
+## CUDA graph capture
+
+Warm the operation and prepare fixed CSR inputs outside capture. In a
+`torchWarpStream(device)` scope, use
+`warpSPHCore.autograd.stream.torchWarpCapture(graph)` to register the current
+stream capture with Warp and defer cyclic garbage collection until it ends.
+With input buffers at fixed addresses, replay has been checked for Density
+and scalar Difference Gradient primals and for explicit Density
+`warpOperationJVP` with resolved and empty inputs.
+
+The ordinary `torch.autograd.forward_ad.make_dual` route through Warp's
+state-aware operator reads the live-tangent mask on the host. That read blocks
+CUDA graph capture even with warmed kernels and fixed CSR. Use the qualified
+explicit JVP call for captured Density products.
 
 ## Caching layers
 

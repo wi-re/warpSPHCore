@@ -225,11 +225,24 @@ Geometry derivative qualification is for resolved stencils; derivatives of
 truncated moments and active geometric fallbacks have not been established
 by these tests.
 
-**`MeshlessWarp` is forward-only.** Build, gradients, rates, timestep and
-closure reject live gradient/dual inputs explicitly. An ordinary forward in
-`torch.no_grad()` can consume `requires_grad` metadata. Low-level exported
-Warp kernels do not establish a complete flux/closure AD path; that path is
-separately scoped.
+The Warp execution backend rejects live reverse or forward AD inputs for build,
+gradients, rates, timestep and closure. An ordinary forward in
+`torch.no_grad()` can consume `requires_grad` metadata.
+
+The native execution backend supports first-order JVP and VJP for moments,
+gradients, limiter factors and rates with flat CSR and `closure='none'`.
+Geometry derivatives require full-rank, nondeficient moments. For a build
+without supplied adjacency, the eager search selects membership before
+differentiation. Keep the resulting topology and saved inputs unchanged
+until the derivative completes. The products follow the selected branches
+of the primal. They cover Wendland2, Wendland4, Wendland6, CubicSpline,
+QuinticSpline and B7. Differentiating geometry with deficient moments or
+using an unsupported kernel raises `NotImplementedError`.
+
+Projected closure, chunked passes and timestep remain forward-only. Native
+products are first order. The scope also applies when selecting `backend='native'`
+in a Warp process or using the `MeshlessWarp` alias in a native process.
+The coarse `nativeCapabilities()['meshless_forward_ad']` flag remains false.
 
 The [development archive](development-artifacts.md), under
 `core/docs/development/mfm-validation.md`, records production tests, sound-wave/Sod
