@@ -8,22 +8,12 @@ from warpSPHCore.type_config import get_torch_precision
 from warpSPHCore.coreOperations.native.wrapper import sphOperation
 from warpSPHCore.native.api import warpOperationJVP as native_jvp
 from _support.gradient_contract import case
+from _primal_reverse_parity import compare_native_warp_reverse as compare
 
 
 @pytest.fixture(scope='module',autouse=True)
 def initialize_reference():
     wp.init()
-
-
-def compare(values,functions,tolerance):
-    actual=functions('native')(*values);expected=functions('warp')(*values)
-    seed=actual.detach().cos().contiguous()
-    torch.testing.assert_close(actual,expected,rtol=tolerance,atol=tolerance,equal_nan=True)
-    got=torch.autograd.grad(actual,values,seed,allow_unused=True)
-    want=torch.autograd.grad(expected,values,seed,allow_unused=True)
-    for a,b,value in zip(got,want,values):
-        torch.testing.assert_close(torch.zeros_like(value) if a is None else a,
-            torch.zeros_like(value) if b is None else b,rtol=tolerance,atol=tolerance,equal_nan=True)
 
 
 @pytest.mark.parametrize('kernel',list(sph.KernelFunctions))
