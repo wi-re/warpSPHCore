@@ -2,7 +2,6 @@
 from typing import NamedTuple
 import torch
 from ...enumTypes import KernelFunctions
-from ...native._checks import _forward_only
 
 
 class KernelEvaluation(NamedTuple):
@@ -22,6 +21,7 @@ def evaluateKernel(displacement, supports, kernel=KernelFunctions.Wendland2):
     reuse its analytic derivatives in their manual first-order adjoints.
     """
     from ...native._build import build
+    from ...native._checks import _forward_only
     if not isinstance(kernel, KernelFunctions):
         raise TypeError('kernel must be a KernelFunctions')
     _forward_only(displacement, supports)

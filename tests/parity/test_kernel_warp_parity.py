@@ -1,5 +1,7 @@
 """Raw radial and metadata parity, including knots, cutoffs and singularities."""
 import os
+import subprocess
+import sys
 import pytest
 import torch
 if os.environ.get('WARPSPHCORE_NATIVE_PARITY') != '1':
@@ -38,3 +40,29 @@ def test_raw_kernels_match_warp(device,kernel,dim):
     actual=evaluateKernel(x,torch.ones_like(q),kernel).radial
     tol=2e-4 if dtype==torch.float32 else 2e-11
     torch.testing.assert_close(actual,output,rtol=tol,atol=tol,equal_nan=True)
+
+
+@pytest.mark.parametrize(
+    "first, second",
+    [
+        ("warpSPHCore.kernels.native", "warpSPHCore.native"),
+        ("warpSPHCore.native", "warpSPHCore.kernels.native"),
+    ],
+    ids=["kernel-first", "facade-first"],
+)
+def test_native_kernel_exports_in_warp(first, second):
+    script = f"""
+from {first} import evaluateKernel, KernelEvaluation
+from {second} import evaluateKernel as other_evaluator, KernelEvaluation as OtherEvaluation
+
+assert evaluateKernel is other_evaluator
+assert KernelEvaluation is OtherEvaluation
+"""
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        env=dict(os.environ, WARPSPHCORE_BACKEND="warp", WARPSPHCORE_OPERATORS="warp"),
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
