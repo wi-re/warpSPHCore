@@ -162,15 +162,20 @@ def test_threshold_precedes_convergence_including_half_step(solve, device, warm)
 
 
 def test_cg_bounded_residual_replacement_recovers_convergence():
-    g = torch.Generator().manual_seed(0)
-    Q, _ = torch.linalg.qr(torch.randn(24, 24, dtype=torch.float64, generator=g))
-    A = ((Q * torch.logspace(0, 2, 24, dtype=torch.float64)) @ Q.T).float()
-    b = torch.randn(24, generator=g)
+    # In FP32, 1 - 2**26 rounds to -2**26. With A = I, the warm-start
+    # update cancels x0 exactly and the recurrence reports zero residual.
+    # The true residual is still 1, and a fresh pass solves it exactly.
+    b = torch.ones(1, dtype=torch.float32)
+    x0 = torch.full_like(b, 2**26)
     kw = dict(rtol=1.5e-6, maxiter=200)
-    first = cg(lambda v: A @ v, b, maxRestarts=0, **kw)
-    result = cg(lambda v: A @ v, b, maxRestarts=2, **kw)
+    first = cg(torch.clone, b, x0, maxRestarts=0, **kw)
+    result = cg(torch.clone, b, x0, maxRestarts=2, **kw)
     assert first.statusInt() == Status.RESIDUAL_MISMATCH
-    assert result.statusInt() >= 0 and 1 <= result.restarts <= 2
+    assert first.norms[first.valid][-1] == 0
+    assert first.trueResidual == 1
+    assert result.statusInt() >= 0 and result.restarts == 1
+    assert torch.equal(result.x, b)
+    assert result.trueResidual == 0
     assert result.trueResidual <= kw['rtol'] * b.norm()
     assert result.loopIterations <= kw['maxiter']
     assert result.verifications == result.restarts + 2

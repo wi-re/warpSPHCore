@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.1 — 2026-12-20
+
+- Restore imports on Python 3.10 and 3.11 by fixing the call audit report
+  header. CI now compiles the package on Python 3.10.
+- Exercise CG residual replacement with a reproducible FP32 cancellation
+  case across Torch and BLAS versions. Solver behavior is unchanged.
+
 ## 0.8.0 — 2026-12-20
 
 Coordinated release with warpSPH, warpSPHIntegrators and warpSPHPlotting 0.8.0.

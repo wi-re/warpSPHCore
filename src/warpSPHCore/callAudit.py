@@ -351,7 +351,8 @@ def treeReport(minEvents=1):
         for n in _sections:
             kids[primary[n]].append(n)
         weight = lambda n: -(_sections[n].ops + 50 * _sections[n].launches + 1000 * _sections[n].syncs)
-        out = [f"{'section (tree, inclusive unless "self")':<72} {'calls':>6} {'ops/call':>9} {'self ops':>9} "
+        sectionLabel = 'section (tree, inclusive unless "self")'
+        out = [f"{sectionLabel:<72} {'calls':>6} {'ops/call':>9} {'self ops':>9} "
                f"{'launch/call':>11} {'sync/call':>9} {'self sync':>9} {'sync/step':>9}"]
 
         def emit(n, depth):
