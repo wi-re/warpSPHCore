@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-20
+
+Coordinated release with warpSPH, warpSPHIntegrators and warpSPHPlotting 0.8.0.
 
 - Add an experimental native CPU/CUDA backend with opt-in selection. It covers
   compact and owned-row search, core SPH and corrected operators, native Verlet,
