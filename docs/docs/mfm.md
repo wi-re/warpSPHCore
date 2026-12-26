@@ -78,6 +78,15 @@ a conservative MFM graph. Omitted adjacency builds a SuperSymmetric list.
 The Warp wrapper constructs kind-zero particles; it is not an
 `OperationDirection` dispatcher.
 
+Warp solvers may pass `complete_moments(omega, Ehat, count, adjacency)`
+to `MeshlessWarp.build`. Core calls it once after the particle sum with
+the same adjacency and the raw per-particle kernel sum, second moment
+and contributing count, including the self contribution where applicable.
+The callback adds its terms in place on the caller's stream. Core uses the
+completed sums for volume, inverse and rank diagnostics. The solver owns
+any corresponding contributions to gradients, face fluxes and the
+timestep.
+
 ### Rank and guards
 
 `cond` is the moment diagnostic $\|E\|_F\|E^{-1}\|_F/d$ after scaling by

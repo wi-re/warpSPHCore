@@ -15,7 +15,7 @@ an independent differentiable implementation of the rate calculation.
 
 from __future__ import annotations
 
-from typing import Optional
+from typing import Callable, Optional
 
 import torch
 import torch.autograd.forward_ad as fwAD
@@ -181,9 +181,21 @@ class Meshless:
               face_cond_max: Optional[float] = None, centred_weights: bool = True, area_cap: bool = False,
               closure_solver: str = "auto", mg_min_particles: int = 2048,
               mg_max_coarse: int = 512, lam_cap: float = 1e3, closure_cap: float = 0.0, storeI: bool = True,
-              backend=None) -> "Meshless":
+              backend=None, *,
+              complete_moments: Optional[Callable[[torch.Tensor, torch.Tensor, torch.Tensor, object], None]] = None,
+              ) -> "Meshless":
+        """Build the geometry from the particle neighborhood.
+
+        On Warp, ``complete_moments(omega, Ehat, count, adjacency)`` can
+        add contributions in place before volumes and moment inverses are
+        formed. It receives the raw kernel sum (including self), the raw
+        displacement second moment, the contributing row count, and the
+        adjacency used by the particle sum. It runs on the caller's stream.
+        """
         from .._backend import resolve_backend
         selected = resolve_backend(backend)
+        if complete_moments is not None and selected != 'warp':
+            raise NotImplementedError('Moment completion requires the Warp meshless backend')
         if selected != 'native' or closure != 'none':
             _forwardOnly(positions, supports, domain.min, domain.max, lam0)
         else:
@@ -227,6 +239,9 @@ class Meshless:
         self._closure_mode = closure
 
         omega, Ehat, cnt = self._fast.launch(self._operators._MOMENTS_SPEC, rowStart=0)
+        if complete_moments is not None:
+            complete_moments(omega, Ehat, cnt, adjacency)
+            _forwardOnly(omega, Ehat)
         h = supports
         scale = (omega * h ** 2)[:, None, None]
         Es = Ehat / scale

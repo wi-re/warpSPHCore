@@ -35,6 +35,31 @@ def _cloud(device, dim=2, shape='regular'):
     return p, dom
 
 
+def test_completed_raw_moments_determine_volume_inverse_and_rank(device):
+    p, dom = _cloud(device, dim=1, shape='isolated')
+    p.supports.fill_(0.5)
+    baseline = MeshlessWarp.build(p.positions, p.supports, dom, KERNEL, closure='none')
+    assert baseline.deficient.item()
+    torch.testing.assert_close(baseline.volume, p.supports.new_full((1,), 0.4))
+
+    # A contribution a quarter unit from the query gives q=1/2. The 1D
+    # Wendland C2 kernel has W(0)=5/2 and W(1/2)=25/32 for this support.
+    weight = 25 / 32
+    moment = weight / 16
+
+    def complete(omega, Ehat, count, adjacency):
+        omega.add_(weight)
+        Ehat.add_(moment)
+        count.add_(1)
+
+    geometry = MeshlessWarp.build(p.positions, p.supports, dom, KERNEL, closure='none',
+                                  complete_moments=complete)
+    torch.testing.assert_close(geometry.volume, p.supports.new_full((1,), 1 / (2.5 + weight)))
+    torch.testing.assert_close(geometry.Einv, p.supports.new_full((1, 1, 1), 1 / moment))
+    assert geometry.num_nbrs.item() == 2
+    assert not geometry.deficient.item()
+
+
 @pytest.mark.parametrize('dim', [1, 2, 3])
 @pytest.mark.parametrize('dtype', [torch.float32, torch.float64])
 def test_selected_rank_is_not_the_condition_of_the_retained_subspace(dim, dtype):
