@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2 — 2026-12-27
+
+- Let Warp MFM and MFV solvers complete raw kernel sums, second moments,
+  and neighbor counts before Core computes volumes, moment inverses, and rank
+  diagnostics. The reflected wall solver in warpSPH uses this extension to
+  add contributions from reflected gas. [Moment completion API](docs/docs/mfm.md#geometry-gradients-and-faces)
+
 ## 0.8.1 — 2026-12-20
 
 - Restore imports on Python 3.10 and 3.11 by fixing the call audit report

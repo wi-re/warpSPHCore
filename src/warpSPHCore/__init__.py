@@ -7,7 +7,7 @@ backend, which runs without Warp.
 
 from ._backend import BACKEND as backend, OPERATORS as operator_backend
 
-__version__ = "0.8.1"
+__version__ = "0.8.2"
 
 if backend == "native":
     from .native import *

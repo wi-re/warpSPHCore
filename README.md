@@ -15,6 +15,17 @@ warpSPHCore is a Warp- and PyTorch-based backend for core Smoothed Particle Hydr
 - Local polynomial derivatives, TENO/WENO interface reconstruction and ideal-gas MFM/MFV rates
 - Matrix-free solvers with constraints, nullspaces and diagonal/block preconditioning
 
+## New in 0.8.2
+
+- **Reflected walls for meshless gas solvers.** [warpSPH](https://github.com/wi-re/warpSPH)
+  can include reflected gas when MFM and MFV estimate particle volumes and
+  gradients near supported boundaries.
+- **Geometry API.** The optional `complete_moments` callback in
+  [`MeshlessWarp.build`](docs/docs/mfm.md#geometry-gradients-and-faces)
+  adds to kernel sums, second moments and neighbor counts before Core
+  computes volumes, moment inverses and rank diagnostics. The solver owns
+  the wall forces and mechanical work.
+
 ## Installation
 
 Install the package in editable mode while developing:
